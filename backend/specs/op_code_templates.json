@@ -1,0 +1,89 @@
+{
+  "_comment": "Per op-code templates. The LLM fills {reading}/{limit} style slots and may rephrase lightly; it never adds numbers other than reading and limit. urgency keys: now (safety), soon (caution band), monitor (ok).",
+  "defaults": {
+    "en": {
+      "now": "This item is at or past the factory limit. We recommend taking care of it during today's visit.",
+      "soon": "This item is close to the factory limit. It is safe for now, but plan on it in the next few months.",
+      "monitor": "This item is within normal range. No action needed today."
+    },
+    "es": {
+      "now": "Este componente está en el límite de fábrica o lo ha superado. Recomendamos atenderlo en la visita de hoy.",
+      "soon": "Este componente está cerca del límite de fábrica. Por ahora es seguro, pero conviene planearlo en los próximos meses.",
+      "monitor": "Este componente está dentro del rango normal. No se necesita ninguna acción hoy."
+    }
+  },
+  "op_codes": {
+    "BRK-PAD-FRT": {
+      "dms_label": "R&R FRT PAD",
+      "customer_name": {"en": "Front brake pads", "es": "Pastillas de freno delanteras"},
+      "template": {
+        "en": "Your front brake pads measure {reading} {unit}; the factory minimum is {limit} {unit}. {urgency_sentence} Replacing pads before they are fully worn also protects the rotors.",
+        "es": "Las pastillas de freno delanteras miden {reading} {unit}; el mínimo de fábrica es {limit} {unit}. {urgency_sentence} Cambiarlas antes de que se desgasten por completo también protege los discos."
+      }
+    },
+    "BRK-PAD-RR": {
+      "dms_label": "R&R RR PAD",
+      "customer_name": {"en": "Rear brake pads", "es": "Pastillas de freno traseras"},
+      "template": {
+        "en": "Your rear brake pads measure {reading} {unit}; the factory minimum is {limit} {unit}. {urgency_sentence}",
+        "es": "Las pastillas de freno traseras miden {reading} {unit}; el mínimo de fábrica es {limit} {unit}. {urgency_sentence}"
+      }
+    },
+    "BRK-RTR-FRT": {
+      "dms_label": "R&R FRT RTR",
+      "customer_name": {"en": "Front brake rotors", "es": "Discos de freno delanteros"},
+      "template": {
+        "en": "Your front rotors measure {reading} {unit}; the minimum thickness is {limit} {unit}. {urgency_sentence}",
+        "es": "Los discos delanteros miden {reading} {unit}; el grosor mínimo es {limit} {unit}. {urgency_sentence}"
+      }
+    },
+    "TIRE-TREAD": {
+      "dms_label": "TIRE REPL",
+      "customer_name": {"en": "Tires", "es": "Neumáticos"},
+      "template": {
+        "en": "Your tire tread measures {reading}/32 of an inch; the legal minimum is {limit}/32. {urgency_sentence}",
+        "es": "La profundidad del dibujo de los neumáticos es {reading}/32 de pulgada; el mínimo legal es {limit}/32. {urgency_sentence}"
+      }
+    },
+    "BATT-CCA": {
+      "dms_label": "BATT REPL",
+      "customer_name": {"en": "Battery", "es": "Batería"},
+      "template": {
+        "en": "Your battery tested at {reading}% of its rated power; we recommend replacement below {limit}%. {urgency_sentence}",
+        "es": "La batería dio {reading}% de su capacidad nominal; recomendamos cambiarla por debajo de {limit}%. {urgency_sentence}"
+      }
+    },
+    "WIPER-FRT": {
+      "dms_label": "WIPER BLADES",
+      "customer_name": {"en": "Wiper blades", "es": "Limpiaparabrisas"},
+      "template": {
+        "en": "The technician noted your front wiper blades are streaking or torn. {urgency_sentence}",
+        "es": "El técnico notó que las plumas del limpiaparabrisas dejan rayas o están rotas. {urgency_sentence}"
+      }
+    },
+    "FILTER-CABIN": {
+      "dms_label": "CABIN FILTER",
+      "customer_name": {"en": "Cabin air filter", "es": "Filtro de aire de cabina"},
+      "template": {
+        "en": "Your cabin air filter is dirty, which affects airflow and odor inside the car. {urgency_sentence}",
+        "es": "El filtro de aire de cabina está sucio, lo que afecta el flujo de aire y el olor dentro del auto. {urgency_sentence}"
+      }
+    },
+    "FILTER-ENG-AIR": {
+      "dms_label": "ENG AIR FILTER",
+      "customer_name": {"en": "Engine air filter", "es": "Filtro de aire del motor"},
+      "template": {
+        "en": "Your engine air filter is dirty, which can reduce fuel economy. {urgency_sentence}",
+        "es": "El filtro de aire del motor está sucio, lo que puede reducir el rendimiento de combustible. {urgency_sentence}"
+      }
+    },
+    "BRAKE-FLUID-H2O": {
+      "dms_label": "BRK FLUID FLUSH",
+      "customer_name": {"en": "Brake fluid", "es": "Líquido de frenos"},
+      "template": {
+        "en": "Your brake fluid tested at {reading}% moisture; the limit is {limit}%. {urgency_sentence}",
+        "es": "El líquido de frenos tiene {reading}% de humedad; el límite es {limit}%. {urgency_sentence}"
+      }
+    }
+  }
+}

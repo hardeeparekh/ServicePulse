@@ -1,0 +1,85 @@
+{
+  "_comment": "OEM wear limits used by spec_check. Values are illustrative service-manual limits; replace per make/model in a pilot. direction: 'min' means a reading at or below the limit is worn out; 'max' means at or above.",
+  "items": {
+    "BRK-PAD-FRT": {
+      "name": "Front brake pads",
+      "unit": "mm",
+      "direction": "min",
+      "limit": 3.0,
+      "caution_band": 1.0,
+      "safety_critical": true
+    },
+    "BRK-PAD-RR": {
+      "name": "Rear brake pads",
+      "unit": "mm",
+      "direction": "min",
+      "limit": 3.0,
+      "caution_band": 1.0,
+      "safety_critical": true
+    },
+    "BRK-RTR-FRT": {
+      "name": "Front brake rotors",
+      "unit": "mm",
+      "direction": "min",
+      "limit": 26.0,
+      "caution_band": 0.5,
+      "safety_critical": true
+    },
+    "TIRE-TREAD": {
+      "name": "Tire tread depth",
+      "unit": "32nds_in",
+      "direction": "min",
+      "limit": 2.0,
+      "caution_band": 2.0,
+      "safety_critical": true
+    },
+    "BATT-CCA": {
+      "name": "Battery cold-cranking amps",
+      "unit": "percent_of_rated",
+      "direction": "min",
+      "limit": 65.0,
+      "caution_band": 15.0,
+      "safety_critical": false
+    },
+    "WIPER-FRT": {
+      "name": "Front wiper blades",
+      "unit": "condition",
+      "direction": "none",
+      "limit": null,
+      "caution_band": null,
+      "safety_critical": false
+    },
+    "FILTER-CABIN": {
+      "name": "Cabin air filter",
+      "unit": "condition",
+      "direction": "none",
+      "limit": null,
+      "caution_band": null,
+      "safety_critical": false
+    },
+    "FILTER-ENG-AIR": {
+      "name": "Engine air filter",
+      "unit": "condition",
+      "direction": "none",
+      "limit": null,
+      "caution_band": null,
+      "safety_critical": false
+    },
+    "COOLANT-PH": {
+      "name": "Coolant condition",
+      "unit": "ph",
+      "direction": "min",
+      "limit": 7.5,
+      "caution_band": 0.5,
+      "safety_critical": false
+    },
+    "BRAKE-FLUID-H2O": {
+      "name": "Brake fluid moisture",
+      "unit": "percent",
+      "direction": "max",
+      "limit": 3.0,
+      "caution_band": 1.0,
+      "safety_critical": true
+    }
+  }
+}

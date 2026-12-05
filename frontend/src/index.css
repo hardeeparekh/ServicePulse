@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Theme tokens as RGB triplets so Tailwind opacity modifiers work.
+ * Light = Tekion's warm off-white customer look. Dark = Tekion's gray ramp for
+ * staff screens (advisor, simulator), toggled with data-theme="dark".
+ */
+@layer base {
+  :root {
+    --surface: 250 248 248;        /* #faf8f8 */
+    --surface-raised: 255 255 255;
+    --surface-muted: 245 247 250;  /* #f5f7fa */
+    --line: 218 220 225;           /* #dadce1 */
+    --line-strong: 187 192 204;    /* #bbc0cc */
+    --ink: 34 38 48;               /* #222630 */
+    --ink-secondary: 69 75 86;     /* #454b56 */
+    --muted: 99 107 120;           /* #636b78 */
+    --primary: 34 38 48;           /* ink button, as on tekion.com */
+    --primary-hover: 50 54 63;
+    --primary-fg: 255 255 255;
+    --ok-bg: 232 253 245;  --ok-fg: 4 120 87;        /* #e8fdf5 / #047857 */
+    --warn-bg: 255 251 235; --warn-fg: 180 83 9;     /* #fffbeb / #b45309 */
+    --danger-bg: 255 241 240; --danger-fg: 220 38 38; /* #fff1f0 / #dc2626 */
+    --info-bg: 229 250 251; --info-fg: 0 116 104;    /* teal-50 / teal-700 */
+  }
+
+  [data-theme='dark'] {
+    --surface: 20 24 32;           /* #141820 */
+    --surface-raised: 30 34 48;    /* #1e2230 */
+    --surface-muted: 34 38 48;     /* #222630 */
+    --line: 50 54 63;              /* #32363f */
+    --line-strong: 99 107 120;
+    --ink: 255 251 247;            /* #fffbf7 */
+    --ink-secondary: 224 219 215;  /* #e0dbd7 */
+    --muted: 138 144 153;          /* #8a9099 */
+    --primary: 0 195 180;          /* teal button on dark */
+    --primary-hover: 30 220 211;
+    --primary-fg: 0 39 35;         /* teal-900 */
+    --ok-bg: 16 185 129;  --ok-fg: 110 231 183;
+    --warn-bg: 245 158 11; --warn-fg: 252 211 77;
+    --danger-bg: 239 68 68; --danger-fg: 254 202 202;
+    --info-bg: 0 195 180; --info-fg: 93 226 217;
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-surface text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-surface;
+  }
+  input, select, textarea {
+    @apply bg-surface-raised text-ink;
+  }
+  ::placeholder {
+    @apply text-muted;
+  }
+}
+
+@layer components {
+  /* Status tints: solid light tint in light mode, translucent in dark mode. */
+  .tint-ok     { @apply bg-ok-bg/100 text-ok-fg; }
+  .tint-warn   { @apply bg-warn-bg/100 text-warn-fg; }
+  .tint-danger { @apply bg-danger-bg/100 text-danger-fg; }
+  .tint-info   { @apply bg-info-bg/100 text-info-fg; }
+  [data-theme='dark'] .tint-ok     { @apply bg-ok-bg/15; }
+  [data-theme='dark'] .tint-warn   { @apply bg-warn-bg/15; }
+  [data-theme='dark'] .tint-danger { @apply bg-danger-bg/15; }
+  [data-theme='dark'] .tint-info   { @apply bg-info-bg/15; }
+}
