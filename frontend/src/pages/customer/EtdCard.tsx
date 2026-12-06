@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { customerApi } from '../../api/endpoints'
 import type { CustomerRoView, PickupChoice } from '../../api/types'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
 import { ErrorMessage } from '../../components/QueryState'
 import { StatusPill } from '../../components/StatusPill'
 import { formatTime, formatWindow, todayAt } from '../../lib/format'
+import { ClockIcon, InfoIcon, Panel } from './Timeline'
 import { useCustomerCache } from './useCustomerCache'
 
 export function EtdCard({ view, token }: { view: CustomerRoView; token: string }) {
@@ -31,12 +31,20 @@ export function EtdCard({ view, token }: { view: CustomerRoView; token: string }
     : t('etd.pickupPending')
 
   return (
-    <Card title={t('etd.title')}>
-      <div className="flex flex-wrap items-center gap-2">
+    <Panel title={t('track.pickupTitle')} icon={<ClockIcon className="h-5 w-5" />} className="bg-gradient-to-br from-white to-[#effaf6]">
+      <div className="flex items-end justify-between gap-2">
+        <p className="text-3xl font-bold tracking-tight text-ink">
+          {formatTime(etd.window_end ?? view.promise_at, locale)}
+          <span className="ml-2 text-sm font-medium text-muted">{t('track.today')}</span>
+        </p>
         <StatusPill status={etd.status} />
       </div>
-      <p className="mt-3 text-lg font-semibold text-ink">{windowText}</p>
-      <p className="text-sm text-muted">{t('etd.promised', { time: formatTime(view.promise_at, locale) })}</p>
+      <p className="mt-2 text-sm font-medium text-ink-secondary">{windowText}</p>
+      <p className="text-xs text-muted">{t('etd.promised', { time: formatTime(view.promise_at, locale) })}</p>
+      <p className="mt-3 flex items-start gap-2 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-800">
+        <InfoIcon />
+        {t('track.pickupNote')}
+      </p>
 
       {delay.active && (
         <div className="mt-4 rounded-lg bg-warn-bg p-3">
@@ -82,6 +90,6 @@ export function EtdCard({ view, token }: { view: CustomerRoView; token: string }
           {pickup.isError && <div className="mt-2"><ErrorMessage error={pickup.error} /></div>}
         </div>
       )}
-    </Card>
+    </Panel>
   )
 }

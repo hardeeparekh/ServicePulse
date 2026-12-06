@@ -48,7 +48,10 @@ def _etd(ro: RepairOrder) -> v.Etd:
 
 
 async def _timeline(session: AsyncSession, ro: RepairOrder, now: datetime) -> list[v.TimelineStep]:
-    rows = await session.scalars(select(RoMilestone).where(RoMilestone.ro_id == ro.id).order_by(RoMilestone.created_at))
+    # id breaks ties: milestones written in one transaction share created_at.
+    rows = await session.scalars(
+        select(RoMilestone).where(RoMilestone.ro_id == ro.id).order_by(RoMilestone.created_at, RoMilestone.id)
+    )
     shown = customer_timeline([Milestone(Stage(m.stage), m.visible_after, m.created_at) for m in rows], now)
     reached = {step: at for step, at in shown}
     current = shown[-1][0] if shown else CUSTOMER_STEP_ORDER[0]

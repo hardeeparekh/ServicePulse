@@ -155,6 +155,20 @@ function setStage(ro: MockRo, stage: Stage): void {
   v.timeline = CUSTOMER_STEPS.map((step, i) => ({ step, reached_at: ro.reached[step] ?? null, current: i === idx }))
 }
 
+const STEP_STAGE: Record<CustomerStep, Stage> = {
+  check_in: 'checked_in', in_bay: 'in_bay', inspection: 'inspection', decision: 'awaiting_decision',
+  repair: 'repair', qc: 'qc', ready: 'staged', done: 'picked_up',
+}
+
+/** Advisor drags the car forward. Mirrors POST /advisor/ros/{id}/stage. */
+export function setStep(ro: MockRo, step: CustomerStep): AdvisorRoView {
+  if (CUSTOMER_STEPS.indexOf(step) < CUSTOMER_STEPS.indexOf(ro.view.customer_step)) {
+    throw new ApiError(409, 'stages can only move forward')
+  }
+  setStage(ro, STEP_STAGE[step])
+  return ro.view
+}
+
 // ---------- RO creation ----------
 
 export interface NewRoParams {
@@ -473,6 +487,13 @@ export function ask(ro: MockRo, question: string): { id: string; answer: string 
         : `Su auto está en la etapa "${ro.view.stage.replace('_', ' ')}". Consulte la línea de tiempo para lo más reciente.`)
   const id = openQuestion(ro, question, answer, handoff)
   return { id, answer, handoff }
+}
+
+export function resolveQuestion(ro: MockRo, questionId: string): void {
+  if (!ro.view.questions.some((q) => q.id === questionId)) throw new ApiError(404, 'unknown question')
+  ro.view.questions = ro.view.questions.filter((q) => q.id !== questionId)
+  ro.view.open_questions = ro.view.open_questions.filter((q) => q.id !== questionId)
+  audit(ro, 'customer', 'question.resolved', { question_id: questionId, deleted: true })
 }
 
 export function pickup(ro: MockRo, choice: PickupChoice, slotAt?: string): CustomerRoView {

@@ -3,9 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { simApi } from '../../api/endpoints'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
+import { ClockIcon, Panel } from '../customer/Timeline'
 import { ErrorMessage } from '../../components/QueryState'
 import { queryKeys } from '../../lib/queryKeys'
+import { field, labelText } from './simStyles'
 
 export function ReplayForm({ dealershipId }: { dealershipId: string }) {
   const { t } = useTranslation()
@@ -18,16 +19,15 @@ export function ReplayForm({ dealershipId }: { dealershipId: string }) {
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.simRos }),
   })
 
-  const field = 'mt-1 block w-full rounded-lg border border-line-strong p-2 text-sm'
-
   return (
-    <Card title={t('sim.replay')}>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="text-sm text-ink-secondary">
+    <Panel title={t('sim.replay')} icon={<ClockIcon />}>
+      <p className="-mt-2 mb-3 text-xs text-muted">{t('sim.replayHint')}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <label className={labelText}>
           {t('sim.roCount')}
           <input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} className={field} />
         </label>
-        <label className="text-sm text-ink-secondary">
+        <label className={labelText}>
           {t('sim.speed')}
           <input type="number" min={1} max={100} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className={field} />
         </label>
@@ -35,8 +35,8 @@ export function ReplayForm({ dealershipId }: { dealershipId: string }) {
       <Button className="mt-3" block disabled={replay.isPending} onClick={() => replay.mutate()}>
         {t('sim.replayStart')}
       </Button>
-      {replay.isSuccess && <p role="status" className="mt-2 text-sm text-brand-700">{t('sim.replayStarted', { count: replay.data.ro_ids.length })}</p>}
+      {replay.isSuccess && <p role="status" className="mt-3 rounded-xl bg-ok-bg px-3 py-2 text-sm text-ok-fg">{t('sim.replayStarted', { count: replay.data.ro_ids.length })}</p>}
       {replay.isError && <div className="mt-2"><ErrorMessage error={replay.error} /></div>}
-    </Card>
+    </Panel>
   )
 }

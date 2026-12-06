@@ -3,7 +3,7 @@ import { CATALOG } from './fixtures/catalog'
 import { seedMock } from './fixtures/seed'
 import * as engine from './mockEngine'
 import type {
-  AdvisorLineBody, DecisionBody, DmsEvent, EtdOverrideBody, Language, PickupBody, SimReplayBody, SimRoBody,
+  AdvisorLineBody, CustomerStep, DecisionBody, DmsEvent, EtdOverrideBody, Language, PickupBody, SimReplayBody, SimRoBody,
 } from './types'
 
 const LATENCY_MS = 120
@@ -28,6 +28,7 @@ const ROUTES: Route[] = [
     const body = asBody<DecisionBody>(b)
     return engine.decide(engine.findByToken(t), l, body.decision, body.question)
   }),
+  route('DELETE', '/c/([^/]+)/questions/([^/]+)', ([t, q]) => engine.resolveQuestion(engine.findByToken(t), q)),
   route('POST', '/c/([^/]+)/questions', ([t], b) => engine.ask(engine.findByToken(t), asBody<{ question: string }>(b).question)),
   route('POST', '/c/([^/]+)/pickup', ([t], b) => {
     const body = asBody<PickupBody>(b)
@@ -54,6 +55,7 @@ const ROUTES: Route[] = [
   route('POST', '/advisor/messages/([^/]+)/call-instead', ([id]) => engine.callInstead(id)),
   route('POST', '/advisor/questions/([^/]+)/reply', ([id], b) => engine.replyQuestion(id, asBody<{ text: string }>(b).text)),
   route('POST', '/advisor/ros/([^/]+)/etd/override', ([id], b) => engine.overrideEtd(engine.findById(id), asBody<EtdOverrideBody>(b))),
+  route('POST', '/advisor/ros/([^/]+)/stage', ([id], b) => engine.setStep(engine.findById(id), asBody<{ step: CustomerStep }>(b).step)),
   route('POST', '/advisor/ros/([^/]+)/lines', ([id], b) => engine.addLine(engine.findById(id), asBody<AdvisorLineBody>(b))),
 
   route('POST', '/events', (_p, b) => engine.applyEvent(asBody<DmsEvent>(b))),

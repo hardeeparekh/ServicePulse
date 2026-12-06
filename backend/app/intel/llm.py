@@ -11,6 +11,7 @@ other code sees it. The model never receives prices.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import Protocol, TypeVar
@@ -21,7 +22,10 @@ log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
-MODEL_NAME = "gemini-2.5-flash"
+# gemini-2.5-flash is closed to new API keys; flash-lite answers in ~1s where 3.5-flash took ~40s.
+MODEL_NAME = "gemini-3.5-flash-lite"
+# Customer Q&A is interactive: past this, give up and let the caller fall back (handoff / template).
+TIMEOUT_S = 20
 
 
 class LLM(Protocol):
@@ -54,10 +58,14 @@ class GeminiLLM:
             temperature=0,
         )
         try:
-            resp = await self._client.aio.models.generate_content(model=self._model, contents=user, config=cfg)
+            resp = await asyncio.wait_for(
+                self._client.aio.models.generate_content(model=self._model, contents=user, config=cfg), TIMEOUT_S
+            )
             return schema.model_validate_json(resp.text)
         except ValidationError as exc:
             raise LLMError(f"model returned JSON that failed validation: {exc}") from exc
+        except TimeoutError as exc:
+            raise LLMError(f"model took longer than {TIMEOUT_S}s") from exc
         except Exception as exc:  # network, quota, safety block
             raise LLMError(str(exc)) from exc
 
@@ -85,10 +93,10 @@ class TemplateLLM:
         return handler(payload)
 
 
-def build_llm(api_key: str | None) -> LLM:
+def build_llm(api_key: str | None, model: str | None = None) -> LLM:
     if api_key:
         try:
-            return GeminiLLM(api_key)
+            return GeminiLLM(api_key, model or MODEL_NAME)
         except Exception as exc:  # missing package, bad key format
             log.warning("Gemini unavailable (%s); using offline templates", exc)
     llm = TemplateLLM()

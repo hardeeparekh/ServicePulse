@@ -1,6 +1,6 @@
 import { request } from './client'
 import type {
-  AdvisorLineBody, AdvisorMe, AdvisorMessage, AdvisorRoView, CustomerRoView, DecisionBody, DmsEvent, Etd,
+  AdvisorLineBody, AdvisorMe, AdvisorMessage, AdvisorRoView, CustomerRoView, CustomerStep, DecisionBody, DmsEvent, Etd,
   EtdOverrideBody, EstimateLineView, EventResult, Language, OkResult, OpenQuestion, Outbox, PickupBody,
   QueueItem, QuestionResult, RatingBody, SimCatalog, SimReplayBody, SimReplayResult, SimRoBody, SimRoResult,
   SimRoSummary,
@@ -14,6 +14,9 @@ export const customerApi = {
     request<CustomerRoView>('POST', `/c/${enc(token)}/lines/${enc(lineId)}/decision`, { body }),
   ask: (token: string, question: string) =>
     request<QuestionResult>('POST', `/c/${enc(token)}/questions`, { body: { question } }),
+  /** Permanently deletes the question and its answers. */
+  resolveQuestion: (token: string, questionId: string) =>
+    request<void>('DELETE', `/c/${enc(token)}/questions/${enc(questionId)}`),
   pickup: (token: string, body: PickupBody) =>
     request<CustomerRoView>('POST', `/c/${enc(token)}/pickup`, { body }),
   rate: (token: string, body: RatingBody) => request<OkResult>('POST', `/c/${enc(token)}/rating`, { body }),
@@ -38,6 +41,8 @@ export const advisorApi = {
     request<Etd>('POST', `/advisor/ros/${enc(roId)}/etd/override`, { advisor: true, body }),
   addLine: (roId: string, body: AdvisorLineBody) =>
     request<EstimateLineView>('POST', `/advisor/ros/${enc(roId)}/lines`, { advisor: true, body }),
+  setStage: (roId: string, step: CustomerStep) =>
+    request<AdvisorRoView>('POST', `/advisor/ros/${enc(roId)}/stage`, { advisor: true, body: { step } }),
 }
 
 export const simApi = {

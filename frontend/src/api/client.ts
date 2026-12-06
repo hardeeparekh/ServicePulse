@@ -15,7 +15,7 @@ export function setTokenGetter(getter: TokenGetter): void {
   tokenGetter = getter
 }
 
-export type HttpMethod = 'GET' | 'POST'
+export type HttpMethod = 'GET' | 'POST' | 'DELETE'
 
 export interface RequestOptions {
   body?: unknown
@@ -65,5 +65,6 @@ export async function request<T>(method: HttpMethod, path: string, options: Requ
     throw new ApiError(0, 'Cannot reach the server')
   }
   if (!res.ok) throw new ApiError(res.status, await readDetail(res))
+  if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }
