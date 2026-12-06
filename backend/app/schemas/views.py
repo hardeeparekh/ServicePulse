@@ -74,6 +74,7 @@ class VehicleView(BaseModel):
     make: str
     model: str
     trim: str | None
+    vehicle_number: str | None = None
 
 
 class CustomerPublic(BaseModel):
@@ -84,7 +85,8 @@ class CustomerPublic(BaseModel):
 
 class CustomerPrivate(CustomerPublic):
     last_name: str | None
-    phone_e164: str
+    phone_e164: str | None = None
+    email: str | None = None
 
 
 class DealershipView(BaseModel):

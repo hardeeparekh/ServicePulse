@@ -219,7 +219,7 @@ async def send_message(
         msg.approved_by = uuid.UUID(actor_id)
     await _flush_with_price_lock(session)
 
-    provider_id = await _deliver(ro.customer.phone_e164, text)
+    provider_id = await _deliver(ro.customer.phone_e164 or ro.customer.email or "", text)
     msg.status = "sent"
     msg.sent_at = datetime.now(UTC)
     msg.provider_message_id = provider_id
@@ -236,6 +236,9 @@ async def send_message(
 
 async def _deliver(to: str, body: str) -> str:
     settings = get_settings()
+    if not to or "@" in to:
+        log.info("Message (no SMS phone) for %s: %s", to or "customer", body)
+        return "no-sms-phone"
     if settings.sms_dry_run or not (
         settings.twilio_account_sid and settings.twilio_auth_token and settings.twilio_from_number
     ):

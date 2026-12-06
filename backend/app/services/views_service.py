@@ -164,7 +164,13 @@ async def customer_view(session: AsyncSession, ro: RepairOrder, *, now: datetime
     return v.CustomerRoView(
         ro_id=ro.id,
         ro_number=ro.ro_number,
-        vehicle=v.VehicleView(year=ro.vehicle.year, make=ro.vehicle.make, model=ro.vehicle.model, trim=ro.vehicle.trim),
+        vehicle=v.VehicleView(
+            year=ro.vehicle.year,
+            make=ro.vehicle.make,
+            model=ro.vehicle.model,
+            trim=ro.vehicle.trim,
+            vehicle_number=ro.vehicle.vehicle_number,
+        ),
         customer=v.CustomerPublic(
             first_name=ro.customer.first_name,
             language=lang,
@@ -216,6 +222,7 @@ async def advisor_view(session: AsyncSession, ro: RepairOrder, *, now: datetime 
             first_name=ro.customer.first_name,
             last_name=ro.customer.last_name,
             phone_e164=ro.customer.phone_e164,
+            email=ro.customer.email,
             language=lang,
             sms_opt_in=ro.customer.sms_opt_in and ro.customer.opt_out_at is None,
         ),

@@ -204,7 +204,13 @@ async def _open_ro(
     session.add(RoMilestone(ro_id=ro.id, stage=Stage.CHECKED_IN.value, visible_after=occurred_at))
 
     booked = [
-        {"op_code": b["op_code"], "labor_hours": b.get("labor_hours"), "menu": True} for b in p.get("booked_lines", [])
+        {
+            "op_code": b["op_code"],
+            "description": b.get("description"),
+            "labor_hours": b.get("labor_hours"),
+            "menu": b["op_code"] != "OTHER",
+        }
+        for b in p.get("booked_lines", [])
     ]
     booked = [{k: v for k, v in b.items() if v is not None} for b in booked]
     if booked:

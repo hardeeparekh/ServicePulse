@@ -62,7 +62,8 @@ def database_url() -> str:
         time.sleep(0.5)
     time.sleep(1)
     _psql(ROOT / "supabase/local/0000_auth_stub.sql")
-    _psql(ROOT / "supabase/migrations/0001_init.sql")
+    for migration in sorted((ROOT / "supabase/migrations").glob("*.sql")):
+        _psql(migration)
     yield DB_URL
     subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
 

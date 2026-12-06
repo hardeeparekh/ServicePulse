@@ -105,7 +105,8 @@ class Customer(Base):
     dealership_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("dealerships.id", ondelete="CASCADE"))
     first_name: Mapped[str] = mapped_column(Text)
     last_name: Mapped[str | None] = mapped_column(Text)
-    phone_e164: Mapped[str] = mapped_column(Text)
+    phone_e164: Mapped[str | None] = mapped_column(Text)
+    email: Mapped[str | None] = mapped_column(Text)
     language: Mapped[str] = mapped_column(LANGUAGE_CODE, server_default="en")
     sms_opt_in: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     opt_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -125,13 +126,17 @@ class Vehicle(Base):
     model: Mapped[str] = mapped_column(Text)
     trim: Mapped[str | None] = mapped_column(Text)
     vin: Mapped[str | None] = mapped_column(Text)
+    vehicle_number: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now)
 
     customer: Mapped[Customer] = relationship(back_populates="vehicles")
 
     @property
     def label(self) -> str:
-        return " ".join(str(p) for p in (self.year, self.make, self.model) if p)
+        base = " ".join(str(p) for p in (self.year, self.make, self.model) if p)
+        if self.vehicle_number and self.vehicle_number not in base:
+            return f"{base} ({self.vehicle_number})" if base else self.vehicle_number
+        return base or (self.vehicle_number or "")
 
 
 class RepairOrder(Base):

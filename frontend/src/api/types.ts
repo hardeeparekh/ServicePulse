@@ -30,7 +30,7 @@ export interface CustomerQuestion {
 
 export interface CustomerRoView {
   ro_id: string; ro_number: string
-  vehicle: { year: number | null; make: string; model: string; trim: string | null }
+  vehicle: { year: number | null; make: string; model: string; trim: string | null; vehicle_number?: string | null }
   customer: { first_name: string; language: Language; sms_opt_in: boolean }
   dealership: { name: string; phone: string | null }
   advisor: { display_name: string } | null
@@ -99,7 +99,7 @@ export interface RoEvent {
 }
 
 export interface AdvisorRoView extends CustomerRoView {
-  customer: { first_name: string; last_name: string | null; phone_e164: string; language: Language; sms_opt_in: boolean }
+  customer: { first_name: string; last_name: string | null; phone_e164: string | null; email?: string | null; language: Language; sms_opt_in: boolean }
   all_lines: EstimateLineView[]
   findings: Finding[]
   messages: AdvisorMessage[]
@@ -132,8 +132,8 @@ export interface EventResult {
   ro_id: string; stage: Stage; customer_step: CustomerStep; etd: Etd; messages_created: number; duplicate: boolean
 }
 
-export interface SimVehicle { id: string; year: number | null; make: string; model: string; trim: string | null }
-export interface SimCustomer { id: string; first_name: string; phone_e164: string; language: Language; vehicles: SimVehicle[] }
+export interface SimVehicle { id: string; year: number | null; make: string; model: string; trim: string | null; vehicle_number?: string | null }
+export interface SimCustomer { id: string; first_name: string; email?: string | null; phone_e164: string | null; language: Language; vehicles: SimVehicle[] }
 export interface SimAdvisor { id: string; display_name: string }
 export interface SimOpCode { op_code: string; dms_label: string; customer_name_en: string; menu_price_cents: number; has_spec: boolean }
 export interface SimSampleNote { op_code: string; transcript: string; reading: number | null; tech_severity: Severity }
@@ -147,8 +147,17 @@ export interface SimCatalog {
 }
 
 export interface SimRoBody {
-  dealership_id: string; customer_id: string; vehicle_id: string; advisor_id?: string
-  promise_in_hours: number; booked_op_codes: string[]
+  dealership_id: string
+  customer_id?: string
+  vehicle_id?: string
+  customer_name?: string
+  email?: string
+  phone_e164?: string
+  vehicle_number?: string
+  advisor_id?: string
+  promise_in_hours: number
+  booked_op_codes: string[]
+  other_booked_work?: string
 }
 export interface SimRoResult { ro_id: string; ro_number: string; customer_link: string }
 export interface SimReplayBody { dealership_id: string; ro_count: number; speed: number }

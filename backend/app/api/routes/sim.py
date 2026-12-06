@@ -12,8 +12,8 @@ import random
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import deps
@@ -94,9 +94,12 @@ async def catalog(session: AsyncSession = Depends(get_session)) -> dict:
                 "id": str(c.id),
                 "dealership_id": str(c.dealership_id),
                 "first_name": c.first_name,
+                "email": c.email,
                 "phone_e164": c.phone_e164,
                 "language": c.language,
-                "vehicles": [{"id": str(x.id), "label": x.label} for x in vehicles],
+                "vehicles": [
+                    {"id": str(x.id), "label": x.label, "vehicle_number": x.vehicle_number} for x in vehicles
+                ],
             }
         )
     advisors = [
@@ -128,15 +131,113 @@ async def catalog(session: AsyncSession = Depends(get_session)) -> dict:
     }
 
 
-def _ro_open_payload(body: rq.SimCreateRo, customer: Customer) -> dict:
+def _split_name(full_name: str) -> tuple[str, str | None]:
+    parts = full_name.strip().split(None, 1)
+    return parts[0], parts[1] if len(parts) > 1 else None
+
+
+async def _ensure_phone_available(
+    session: AsyncSession, dealership_id: uuid.UUID, phone: str, owner_id: uuid.UUID | None = None
+) -> None:
+    phone_owner = await session.scalar(
+        select(Customer).where(Customer.dealership_id == dealership_id, Customer.phone_e164 == phone)
+    )
+    if phone_owner is not None and phone_owner.id != owner_id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Phone number is already registered to another customer")
+
+
+async def _resolve_or_create_customer_vehicle(
+    session: AsyncSession, body: rq.SimCreateRo
+) -> tuple[Customer, Vehicle]:
+    if body.customer_id and body.vehicle_id:
+        customer = await session.get(Customer, body.customer_id)
+        vehicle = await session.get(Vehicle, body.vehicle_id)
+        if customer is None or vehicle is None or vehicle.customer_id != customer.id:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "unknown customer or vehicle")
+        return customer, vehicle
+
+    assert body.customer_name and body.email and body.vehicle_number
+    vehicle_number = body.vehicle_number.strip().upper()
+    email_norm = body.email.strip().lower()
+    first_name, last_name = _split_name(body.customer_name)
+    phone = body.phone_e164 or None
+
+    existing_vehicle = await session.scalar(
+        select(Vehicle).where(func.upper(func.trim(Vehicle.vehicle_number)) == vehicle_number)
+    )
+    if existing_vehicle is not None:
+        existing_customer = await session.get(Customer, existing_vehicle.customer_id)
+        if existing_customer is None or existing_customer.dealership_id != body.dealership_id:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"Vehicle number {vehicle_number} is already registered")
+        if existing_customer.email and existing_customer.email.strip().lower() != email_norm:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Vehicle number {vehicle_number} is already registered to another customer",
+            )
+        if not existing_customer.email:
+            existing_customer.email = email_norm
+        existing_customer.first_name = first_name
+        existing_customer.last_name = last_name
+        if phone and phone != existing_customer.phone_e164:
+            await _ensure_phone_available(session, body.dealership_id, phone, existing_customer.id)
+            existing_customer.phone_e164 = phone
+        if not existing_customer.sms_opt_in:
+            existing_customer.sms_opt_in = True
+            existing_customer.opt_in_at = datetime.now(UTC)
+        await session.flush()
+        return existing_customer, existing_vehicle
+
+    customer = await session.scalar(
+        select(Customer).where(
+            Customer.dealership_id == body.dealership_id,
+            func.lower(func.trim(Customer.email)) == email_norm,
+        )
+    )
+    if customer is None:
+        if phone:
+            await _ensure_phone_available(session, body.dealership_id, phone)
+        customer = Customer(
+            dealership_id=body.dealership_id,
+            first_name=first_name,
+            last_name=last_name,
+            email=email_norm,
+            phone_e164=phone,
+            language="en",
+            sms_opt_in=True,
+            opt_in_at=datetime.now(UTC),
+        )
+        session.add(customer)
+        await session.flush()
+    else:
+        customer.first_name = first_name
+        customer.last_name = last_name
+        if phone and phone != customer.phone_e164:
+            await _ensure_phone_available(session, body.dealership_id, phone, customer.id)
+            customer.phone_e164 = phone
+
+    vehicle = Vehicle(
+        customer_id=customer.id,
+        make=vehicle_number,
+        model="",
+        vehicle_number=vehicle_number,
+    )
+    session.add(vehicle)
+    await session.flush()
+    return customer, vehicle
+
+
+def _ro_open_payload(body: rq.SimCreateRo, customer: Customer, vehicle: Vehicle) -> dict:
+    booked_lines: list[dict[str, str]] = [{"op_code": c} for c in body.booked_op_codes]
+    if body.other_booked_work:
+        booked_lines.append({"op_code": "OTHER", "description": body.other_booked_work})
     return {
         "dealership_id": str(customer.dealership_id),
-        "customer_id": str(body.customer_id),
-        "vehicle_id": str(body.vehicle_id),
+        "customer_id": str(customer.id),
+        "vehicle_id": str(vehicle.id),
         "advisor_id": str(body.advisor_id) if body.advisor_id else None,
         "ro_number": f"RO-{random.randint(10000, 99999)}",
         "promise_at": (datetime.now(UTC) + timedelta(hours=body.promise_in_hours)).isoformat(),
-        "booked_lines": [{"op_code": c} for c in body.booked_op_codes],
+        "booked_lines": booked_lines,
     }
 
 
@@ -144,7 +245,7 @@ def _ro_open_payload(body: rq.SimCreateRo, customer: Customer) -> dict:
 async def create_ro(
     body: rq.SimCreateRo, session: AsyncSession = Depends(get_session), d: Deps = Depends(deps)
 ) -> dict:
-    customer = await session.get(Customer, body.customer_id)
+    customer, vehicle = await _resolve_or_create_customer_vehicle(session, body)
     result = await events_service.ingest(
         session,
         d,
@@ -152,7 +253,7 @@ async def create_ro(
         ro_id=None,
         source="advisor",
         idempotency_key=f"open-{uuid.uuid4()}",
-        payload=_ro_open_payload(body, customer),
+        payload=_ro_open_payload(body, customer, vehicle),
         occurred_at=None,
     )
     return {
@@ -199,7 +300,7 @@ async def outbox(limit: int = Query(default=50, ge=1, le=200), session: AsyncSes
             {
                 "id": str(m.id),
                 "ro_id": str(m.ro_id),
-                "to": ro.customer.phone_e164,
+                "to": ro.customer.phone_e164 or ro.customer.email or "unknown",
                 "text": m.final_text,
                 "kind": m.kind,
                 "status": m.status,

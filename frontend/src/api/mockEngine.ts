@@ -109,7 +109,7 @@ function deliver(ro: MockRo, msg: AdvisorMessage, text: string): void {
     msg.status = 'suppressed'
     return
   }
-  outbox.unshift({ id: uuid(), ro_id: v.ro_id, to: v.customer.phone_e164, text, kind: msg.kind, status: 'sent', sent_at: msg.sent_at })
+  outbox.unshift({ id: uuid(), ro_id: v.ro_id, to: v.customer.phone_e164 ?? v.customer.email ?? '', text, kind: msg.kind, status: 'sent', sent_at: msg.sent_at })
 }
 
 function audit(ro: MockRo, actorType: string, action: string, details: Payload = {}): void {
@@ -158,22 +158,59 @@ function setStage(ro: MockRo, stage: Stage): void {
 // ---------- RO creation ----------
 
 export interface NewRoParams {
-  customerId: string
-  vehicleId: string
+  customerId?: string
+  vehicleId?: string
+  customerName?: string
+  email?: string
+  phone?: string
+  vehicleNumber?: string
   promiseAt: string
   bookedOpCodes: string[]
+  otherBookedWork?: string
   token?: string
 }
 
 export function createRo(params: NewRoParams): MockRo {
-  const customer = CATALOG.customers.find((c) => c.id === params.customerId)
-  const vehicle = customer?.vehicles.find((x) => x.id === params.vehicleId)
-  if (!customer || !vehicle) throw new ApiError(422, 'unknown customer or vehicle')
+  let firstName = ''
+  let lastName: string | null = null
+  let phoneE164: string | null = null
+  let email: string | null = null
+  let language: 'en' | 'es' = 'en'
+  let vehicleView: AdvisorRoView['vehicle']
+
+  if (params.customerId && params.vehicleId) {
+    const customer = CATALOG.customers.find((c) => c.id === params.customerId)
+    const vehicle = customer?.vehicles.find((x) => x.id === params.vehicleId)
+    if (!customer || !vehicle) throw new ApiError(422, 'unknown customer or vehicle')
+    firstName = customer.first_name
+    lastName = 'Demo'
+    phoneE164 = customer.phone_e164
+    email = customer.email ?? null
+    language = customer.language
+    vehicleView = { year: vehicle.year, make: vehicle.make, model: vehicle.model, trim: vehicle.trim, vehicle_number: vehicle.vehicle_number ?? null }
+  } else {
+    const name = params.customerName?.trim() ?? ''
+    const vehicleNumber = params.vehicleNumber?.trim().toUpperCase() ?? ''
+    const mail = params.email?.trim().toLowerCase() ?? ''
+    if (!name || !vehicleNumber || !mail) throw new ApiError(422, 'customer name, vehicle number and email are required')
+    const existing = listRos().find((r) => r.view.vehicle.vehicle_number?.toUpperCase() === vehicleNumber)
+    if (existing && existing.view.customer.email?.toLowerCase() !== mail) {
+      throw new ApiError(409, `Vehicle number ${vehicleNumber} is already registered to another customer`)
+    }
+    const [first, ...rest] = name.split(/\s+/)
+    firstName = first
+    lastName = rest.length ? rest.join(' ') : null
+    email = mail
+    phoneE164 = params.phone?.trim() || null
+    vehicleView = { year: null, make: vehicleNumber, model: '', trim: null, vehicle_number: vehicleNumber }
+  }
+
   const roId = uuid()
+  const vehicleLabel = [vehicleView.year, vehicleView.make, vehicleView.model].filter(Boolean).join(' ')
   const view: AdvisorRoView = {
     ro_id: roId, ro_number: `RO-${++roSeq}`,
-    vehicle: { year: vehicle.year, make: vehicle.make, model: vehicle.model, trim: vehicle.trim },
-    customer: { first_name: customer.first_name, last_name: 'Demo', phone_e164: customer.phone_e164, language: customer.language, sms_opt_in: true },
+    vehicle: vehicleView,
+    customer: { first_name: firstName, last_name: lastName, phone_e164: phoneE164, email, language, sms_opt_in: true },
     dealership: { name: DEALERSHIP.name, phone: '+15555550100' },
     advisor: { display_name: ADVISOR.display_name },
     stage: 'checked_in', customer_step: 'check_in', is_ready: false,
@@ -191,12 +228,17 @@ export function createRo(params: NewRoParams): MockRo {
     line.severity = 'green'
     view.all_lines.push(line)
   }
+  if (params.otherBookedWork?.trim()) {
+    const otherLine = makeLine('OTHER', { menu: false, description: params.otherBookedWork.trim() }, false, 'approved')
+    otherLine.severity = 'green'
+    view.all_lines.push(otherLine)
+  }
   ros.set(roId, ro)
   setStage(ro, 'checked_in')
   recompute(ro)
   addMessage(ro, 'checked_in', {
-    en: `Hi ${customer.first_name}, your ${vehicle.make} ${vehicle.model} is checked in at ${DEALERSHIP.name}. Track it here any time.`,
-    es: `Hola ${customer.first_name}, su ${vehicle.make} ${vehicle.model} ya está registrado en ${DEALERSHIP.name}. Sígalo aquí cuando quiera.`,
+    en: `Hi ${firstName}, your ${vehicleLabel} is checked in at ${DEALERSHIP.name}. Track it here any time.`,
+    es: `Hola ${firstName}, su ${vehicleLabel} ya está registrado en ${DEALERSHIP.name}. Sígalo aquí cuando quiera.`,
   }, 'sent', null)
   audit(ro, 'system', 'ro.opened')
   return ro
@@ -204,8 +246,15 @@ export function createRo(params: NewRoParams): MockRo {
 
 export function createSimRo(body: SimRoBody): { ro_id: string; ro_number: string; customer_link: string } {
   const ro = createRo({
-    customerId: body.customer_id, vehicleId: body.vehicle_id,
-    promiseAt: iso(Date.now() + body.promise_in_hours * 60 * MINUTE), bookedOpCodes: body.booked_op_codes,
+    customerId: body.customer_id,
+    vehicleId: body.vehicle_id,
+    customerName: body.customer_name,
+    email: body.email,
+    phone: body.phone_e164,
+    vehicleNumber: body.vehicle_number,
+    promiseAt: iso(Date.now() + body.promise_in_hours * 60 * MINUTE),
+    bookedOpCodes: body.booked_op_codes,
+    otherBookedWork: body.other_booked_work,
   })
   return { ro_id: ro.view.ro_id, ro_number: ro.view.ro_number, customer_link: customerLink(ro) }
 }

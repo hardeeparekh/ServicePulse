@@ -25,7 +25,9 @@ function RoBody({ ro }: { ro: AdvisorRoView }) {
           {ro.ro_number} · {ro.customer.first_name} {ro.customer.last_name ?? ''}
         </h2>
         <p className="text-sm text-ink-secondary">
-          {vehicle} · {t(`stage.${ro.stage}`)} · {ro.customer.phone_e164} · {ro.customer.language.toUpperCase()}
+          {[vehicle, t(`stage.${ro.stage}`), ro.customer.email, ro.customer.phone_e164, ro.customer.language.toUpperCase()]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </header>
 
