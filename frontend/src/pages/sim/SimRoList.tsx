@@ -25,6 +25,11 @@ export function SimRoList({ ros, selectedId, onSelect }: SimRoListProps) {
           >
             <span>
               <span className="font-semibold">{ro.ro_number}</span>
+              {(ro.customer_name || ro.vehicle_number || ro.vehicle) && (
+                <span className="ml-2 text-ink-secondary">
+                  {[ro.customer_name || ro.customer_first_name, ro.vehicle_number || ro.vehicle].filter(Boolean).join(' · ')}
+                </span>
+              )}
               <span className="ml-2 text-muted">{t(`stage.${ro.stage}`)}</span>
             </span>
             <StatusPill status={ro.etd_status} />

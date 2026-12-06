@@ -162,7 +162,22 @@ export interface SimRoBody {
 export interface SimRoResult { ro_id: string; ro_number: string; customer_link: string }
 export interface SimReplayBody { dealership_id: string; ro_count: number; speed: number }
 export interface SimReplayResult { started: boolean; ro_ids: string[] }
-export interface SimRoSummary { ro_id: string; ro_number: string; stage: Stage; etd_status: EtdStatus; customer_link: string }
+export interface SimRoSummary {
+  ro_id: string
+  ro_number: string
+  stage: Stage
+  etd_status: EtdStatus
+  customer_first_name?: string
+  customer_name?: string
+  customer_email?: string | null
+  customer_phone?: string | null
+  vehicle?: string
+  vehicle_number?: string | null
+  advisor_name?: string | null
+  promise_at?: string
+  booked_work?: string[]
+  customer_link: string | null
+}
 
 export interface OutboxMessage {
   id: string; ro_id: string; to: string; text: string; kind: MessageKind; status: MessageStatus; sent_at: string | null

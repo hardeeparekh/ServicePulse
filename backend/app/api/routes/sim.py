@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import deps
 from app.core.db import get_session, session_factory
 from app.core.security import require_sim_key
-from app.models import Advisor, Customer, CustomerMessage, Dealership, RepairOrder, RoEvent, Vehicle
+from app.models import Advisor, Customer, CustomerMessage, Dealership, EstimateLine, RepairOrder, RoEvent, Vehicle
 from app.schemas import requests as rq
 from app.services import estimate_service, events_service
 from app.services.events_service import Deps
@@ -271,6 +271,14 @@ async def active_ros(session: AsyncSession = Depends(get_session)) -> list[dict]
     out = []
     for r in rows:
         opened = await session.scalar(select(RoEvent).where(RoEvent.ro_id == r.id, RoEvent.event_type == "ro_opened"))
+        booked_work = list(
+            await session.scalars(
+                select(EstimateLine.description)
+                .where(EstimateLine.ro_id == r.id, EstimateLine.is_asr.is_(False))
+                .order_by(EstimateLine.created_at)
+            )
+        )
+        full_name = f"{r.customer.first_name} {r.customer.last_name}".strip() if r.customer.last_name else r.customer.first_name
         out.append(
             {
                 "ro_id": str(r.id),
@@ -278,7 +286,14 @@ async def active_ros(session: AsyncSession = Depends(get_session)) -> list[dict]
                 "stage": r.stage,
                 "etd_status": r.etd_status,
                 "customer_first_name": r.customer.first_name,
+                "customer_name": full_name,
+                "customer_email": r.customer.email,
+                "customer_phone": r.customer.phone_e164,
                 "vehicle": r.vehicle.label,
+                "vehicle_number": r.vehicle.vehicle_number,
+                "advisor_name": r.advisor.display_name if r.advisor else None,
+                "promise_at": r.promise_at.isoformat(),
+                "booked_work": booked_work,
                 "customer_link": opened.payload.get("customer_link") if opened else None,
             }
         )

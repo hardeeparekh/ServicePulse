@@ -8,8 +8,8 @@ import { StaffShell } from '../../components/StaffShell'
 import { queryKeys } from '../../lib/queryKeys'
 import { CreateRoForm } from './CreateRoForm'
 import { EventPanel } from './EventPanel'
-import { OutboxPanel } from './OutboxPanel'
 import { ReplayForm } from './ReplayForm'
+import { RoCustomerCard } from './RoCustomerCard'
 import { SimRoList } from './SimRoList'
 
 const POLL_MS = 3000
@@ -39,7 +39,9 @@ export default function SimPage() {
               </Card>
               {selected && <EventPanel ro={selected} catalog={cat} />}
             </div>
-            <OutboxPanel />
+            <div className="space-y-4">
+              <RoCustomerCard ro={selected} />
+            </div>
           </div>
         )}
       </QueryState>

@@ -65,7 +65,28 @@ const ROUTES: Route[] = [
   route('GET', '/sim/ros', () =>
     engine.listRos()
       .filter((r) => r.view.stage !== 'closed')
-      .map((r) => ({ ro_id: r.view.ro_id, ro_number: r.view.ro_number, stage: r.view.stage, etd_status: r.view.etd.status, customer_link: engine.customerLink(r) }))),
+      .map((r) => {
+        const c = r.view.customer
+        const v = r.view.vehicle
+        const fullName = [c.first_name, c.last_name].filter(Boolean).join(' ')
+        const vehicleLabel = [v.year, v.make, v.model].filter(Boolean).join(' ')
+        return {
+          ro_id: r.view.ro_id,
+          ro_number: r.view.ro_number,
+          stage: r.view.stage,
+          etd_status: r.view.etd.status,
+          customer_first_name: c.first_name,
+          customer_name: fullName,
+          customer_email: c.email ?? null,
+          customer_phone: c.phone_e164,
+          vehicle: vehicleLabel,
+          vehicle_number: v.vehicle_number ?? null,
+          advisor_name: r.view.advisor?.display_name ?? null,
+          promise_at: r.view.promise_at,
+          booked_work: r.view.all_lines.filter((l) => !l.is_asr).map((l) => l.description),
+          customer_link: engine.customerLink(r),
+        }
+      })),
 ]
 
 /** In-memory stand-in for the backend. Same paths, shapes and errors as docs/api-contract.md. */
