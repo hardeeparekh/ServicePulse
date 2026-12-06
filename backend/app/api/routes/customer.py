@@ -57,6 +57,17 @@ async def ask(
     return {"id": str(q.id), "answer": q.answer, "handoff": q.handoff}
 
 
+@router.delete("/{token}/questions/{question_id}", status_code=204)
+async def resolve_question(
+    question_id: uuid.UUID,
+    ro: RepairOrder = Depends(customer_ro),
+    session: AsyncSession = Depends(get_session),
+    d: Deps = Depends(deps),
+) -> None:
+    await customer_actions.resolve_question(session, ro, question_id)
+    await _notify(d, ro, "question")
+
+
 @router.post("/{token}/pickup", response_model=v.CustomerRoView)
 async def pickup(
     body: rq.PickupRequest,

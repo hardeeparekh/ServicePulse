@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { simApi } from '../../api/endpoints'
 import type { SimCatalog, SimRoResult } from '../../api/types'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
+import { Panel, UserIcon } from '../customer/Timeline'
 import { ErrorMessage } from '../../components/QueryState'
 import { queryKeys } from '../../lib/queryKeys'
+import { chip, field, labelText, linkButton } from './simStyles'
 
 export function CreateRoForm({ catalog, onCreated }: { catalog: SimCatalog; onCreated: (roId: string) => void }) {
   const { t } = useTranslation()
@@ -62,12 +63,10 @@ export function CreateRoForm({ catalog, onCreated }: { catalog: SimCatalog; onCr
     setCopied(true)
   }
 
-  const field = 'mt-1 block w-full rounded-lg border border-line-strong p-2 text-sm'
-
   return (
-    <Card title={t('sim.createRo')}>
+    <Panel title={t('sim.createRo')} icon={<UserIcon />}>
       <form onSubmit={submit} className="space-y-3">
-        <label className="block text-sm text-ink-secondary">
+        <label className={labelText}>
           {t('sim.customerName')}
           <input
             type="text"
@@ -78,7 +77,7 @@ export function CreateRoForm({ catalog, onCreated }: { catalog: SimCatalog; onCr
             className={field}
           />
         </label>
-        <label className="block text-sm text-ink-secondary">
+        <label className={labelText}>
           {t('sim.vehicleNumber')}
           <input
             type="text"
@@ -89,7 +88,8 @@ export function CreateRoForm({ catalog, onCreated }: { catalog: SimCatalog; onCr
             className={field}
           />
         </label>
-        <label className="block text-sm text-ink-secondary">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className={labelText}>
           {t('sim.email')}
           <input
             type="email"
@@ -100,7 +100,7 @@ export function CreateRoForm({ catalog, onCreated }: { catalog: SimCatalog; onCr
             className={field}
           />
         </label>
-        <label className="block text-sm text-ink-secondary">
+        <label className={labelText}>
           {t('sim.phoneOptional')}
           <input
             type="tel"
@@ -110,7 +110,9 @@ export function CreateRoForm({ catalog, onCreated }: { catalog: SimCatalog; onCr
             className={field}
           />
         </label>
-        <label className="block text-sm text-ink-secondary">
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className={labelText}>
           {t('sim.advisor')}
           <select value={advisorId} onChange={(e) => setAdvisorId(e.target.value)} className={field}>
             {catalog.advisors.map((a) => (
@@ -118,25 +120,24 @@ export function CreateRoForm({ catalog, onCreated }: { catalog: SimCatalog; onCr
             ))}
           </select>
         </label>
-        <label className="block text-sm text-ink-secondary">
+        <label className={labelText}>
           {t('sim.promiseHours')}
           <input type="number" min={1} max={72} value={hours} onChange={(e) => setHours(Number(e.target.value))} className={field} />
         </label>
+        </div>
         <fieldset>
-          <legend className="text-sm text-ink-secondary">{t('sim.bookedOps')}</legend>
-          <div className="mt-1 grid grid-cols-2 gap-1">
+          <legend className={labelText}>{t('sim.bookedOps')}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
             {catalog.op_codes.map((o) => (
-              <label key={o.op_code} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={booked.includes(o.op_code)} onChange={() => toggle(o.op_code)} />
+              <label key={o.op_code} className={chip}>
+                <input type="checkbox" className="sr-only" checked={booked.includes(o.op_code)} onChange={() => toggle(o.op_code)} />
+                {booked.includes(o.op_code) && <Tick />}
                 {o.customer_name_en}
               </label>
             ))}
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={otherChecked}
-                onChange={(e) => setOtherChecked(e.target.checked)}
-              />
+            <label className={chip}>
+              <input type="checkbox" className="sr-only" checked={otherChecked} onChange={(e) => setOtherChecked(e.target.checked)} />
+              {otherChecked ? <Tick /> : <span aria-hidden>+</span>}
               {t('sim.otherWork')}
             </label>
           </div>
@@ -151,24 +152,24 @@ export function CreateRoForm({ catalog, onCreated }: { catalog: SimCatalog; onCr
             />
           )}
         </fieldset>
-        <Button type="submit" block disabled={create.isPending || !canSubmit}>
+        <Button type="submit" size="lg" block disabled={create.isPending || !canSubmit} className="!rounded-xl bg-gradient-to-r from-brand-500 to-brand-700 shadow-md shadow-brand-500/20 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-500 disabled:shadow-none">
           {t('sim.create')}
         </Button>
       </form>
       {create.isError && <div className="mt-3"><ErrorMessage error={create.error} /></div>}
       {result && (
-        <div role="status" className="mt-4 rounded-lg bg-brand-500/10 p-3 text-sm">
-          <p className="font-semibold text-brand-700">{result.ro_number}</p>
-          <p className="mt-1 break-all text-ink-secondary">{result.customer_link}</p>
+        <div role="status" className="mt-4 rounded-xl border border-ok-fg/20 bg-ok-bg p-3 text-sm">
+          <p className="font-semibold text-ok-fg">✓ {t('sim.created', { ro: result.ro_number })}</p>
+          <p className="mt-1 break-all rounded-lg bg-white/70 px-2 py-1 font-mono text-[11px] text-ink-secondary">{result.customer_link}</p>
           <div className="mt-2 flex gap-2">
             <Button variant="secondary" onClick={() => void copy()}>{copied ? t('sim.copied') : t('sim.copy')}</Button>
-            <a href={result.customer_link} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface-raised px-3 text-sm font-medium text-ink hover:bg-surface-muted">
+            <a href={result.customer_link} target="_blank" rel="noreferrer" className={linkButton}>
               {t('sim.openCustomer')}
             </a>
           </div>
         </div>
       )}
-    </Card>
+    </Panel>
   )
 }
 
@@ -183,3 +184,9 @@ function createDisabled(
   if (otherChecked && !trimmedOther) return true
   return false
 }
+
+const Tick = () => (
+  <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+    <path d="M2.5 6.5l2.5 2.5 4.5-5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)

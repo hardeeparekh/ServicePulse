@@ -167,6 +167,25 @@ async def ask(session: AsyncSession, ro: RepairOrder, question: str, llm: LLM) -
     return q
 
 
+async def resolve_question(session: AsyncSession, ro: RepairOrder, question_id: uuid.UUID) -> None:
+    """Customer marks a question resolved: the row is permanently deleted.
+
+    Also drops it from the advisor's open questions. Only the id is kept, in the audit log.
+    """
+    q = await session.get(CustomerQuestion, question_id)
+    if q is None or q.ro_id != ro.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown question")
+    await session.delete(q)
+    await audit.record(
+        session,
+        ro_id=ro.id,
+        actor_type="customer",
+        action="question.resolved",
+        details={"question_id": str(question_id), "deleted": True},
+    )
+    await session.flush()
+
+
 async def _create_handoff(
     session: AsyncSession, ro: RepairOrder, question: str, *, reason: str, llm: LLM, answer: str | None = None
 ) -> CustomerQuestion:

@@ -71,6 +71,10 @@ class ReplyRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
 
 
+class StageRequest(BaseModel):
+    step: Literal["check_in", "in_bay", "inspection", "decision", "repair", "qc", "ready", "done"]
+
+
 class EtdOverrideRequest(BaseModel):
     window_start: datetime
     window_end: datetime

@@ -26,6 +26,13 @@
     --info-bg: 229 250 251; --info-fg: 0 116 104;    /* teal-50 / teal-700 */
   }
 
+  /* Light staff screens (advisor, simulator): same light tokens, but teal primary buttons. */
+  [data-theme='staff-light'] {
+    --primary: 0 155 142;          /* teal-600 */
+    --primary-hover: 0 116 104;    /* teal-700 */
+    --primary-fg: 255 255 255;
+  }
+
   [data-theme='dark'] {
     --surface: 20 24 32;           /* #141820 */
     --surface-raised: 30 34 48;    /* #1e2230 */
@@ -70,3 +77,45 @@
   [data-theme='dark'] .tint-danger { @apply bg-danger-bg/15; }
   [data-theme='dark'] .tint-info   { @apply bg-info-bg/15; }
 }
+
+/* Customer timeline: small car driving between stages. */
+@layer components {
+  .sp-wheel,
+  .sp-car-body {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .sp-car-body {
+    animation: sp-idle 1.6s ease-in-out infinite;
+  }
+  .sp-moving .sp-wheel {
+    animation: sp-spin 0.45s linear infinite;
+  }
+  .sp-moving .sp-car-body {
+    animation: sp-bob 0.3s ease-in-out infinite;
+  }
+  .sp-mini-car {
+    animation: sp-nudge 1.2s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-wheel,
+    .sp-car-body,
+    .sp-mini-car {
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes sp-spin { to { transform: rotate(360deg); } }
+@keyframes sp-bob { 50% { transform: translateY(-1px); } }
+@keyframes sp-idle { 50% { transform: translateY(-0.4px); } }
+@keyframes sp-nudge { 50% { transform: translateX(1.5px); } }
+
+/* Slim scrollbar for panels with their own scroll (advisor queue). */
+.sp-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.35) transparent;
+}
+.sp-scroll::-webkit-scrollbar { width: 8px; }
+.sp-scroll::-webkit-scrollbar-thumb { background: rgb(148 163 184 / 0.35); border-radius: 9999px; }
+.sp-scroll::-webkit-scrollbar-track { background: transparent; }

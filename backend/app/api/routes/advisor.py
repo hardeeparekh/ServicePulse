@@ -11,10 +11,11 @@ from app.api.deps import deps
 from app.core.db import get_session
 from app.core.security import current_advisor
 from app.domain.policy import MessageKind
+from app.domain.stages import CustomerStep
 from app.models import Advisor, CustomerMessage, CustomerQuestion, EstimateLine, RepairOrder
 from app.schemas import requests as rq
 from app.schemas import views as v
-from app.services import audit, estimate_service, etd_service, messaging, realtime, views_service
+from app.services import audit, estimate_service, etd_service, events_service, messaging, realtime, views_service
 from app.services.events_service import Deps
 
 router = APIRouter(prefix="/advisor", tags=["advisor"])
@@ -244,6 +245,24 @@ def _assert_prices_in(text: str, totals: set[int]) -> None:
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"${cents / 100:,.2f} is not an estimate total on this repair order",
             )
+
+
+@router.post("/ros/{ro_id}/stage", response_model=v.AdvisorRoView)
+async def set_stage(
+    ro_id: uuid.UUID,
+    body: rq.StageRequest,
+    advisor: Advisor = Depends(current_advisor),
+    session: AsyncSession = Depends(get_session),
+    d: Deps = Depends(deps),
+) -> v.AdvisorRoView:
+    """Advisor drags the car to a later customer step; every hop runs as a normal event."""
+    ro = await _ro_for(session, advisor, ro_id)
+    await events_service.advance_to_step(session, d, ro, CustomerStep(body.step), advisor_id=str(advisor.id))
+    view = await views_service.advisor_view(session, ro)
+    # Commit before telling anyone: a refetch triggered by the broadcast or this response must see the new stage.
+    await session.commit()
+    await realtime.ro_updated(d.http, str(view.ro_id), str(ro.dealership_id), "milestone")
+    return view
 
 
 @router.post("/ros/{ro_id}/etd/override", response_model=v.Etd)

@@ -8,12 +8,11 @@ import { useRoLive } from '../../lib/realtime'
 import { EtdPanel } from './EtdPanel'
 import { FindingsTable } from './FindingsTable'
 import { LinesTable } from './LinesTable'
-import { MessageCard } from './MessageCard'
-import { QuestionCard } from './QuestionCard'
+import { QuestionChat } from './QuestionChat'
+import { StagePanel } from './StagePanel'
 
 function RoBody({ ro }: { ro: AdvisorRoView }) {
   const { t } = useTranslation()
-  const actionable = ro.messages.filter((m) => m.status === 'draft' || m.status === 'held')
   const vehicle = [ro.vehicle.year, ro.vehicle.make, ro.vehicle.model].filter(Boolean).join(' ')
 
   return (
@@ -47,27 +46,14 @@ function RoBody({ ro }: { ro: AdvisorRoView }) {
         </dl>
       </header>
 
-      {actionable.length > 0 && (
-        <section aria-label={t('advisor.messages')} className="space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">{t('advisor.messages')}</h3>
-          {actionable.map((m) => (
-            <MessageCard key={m.id} message={m} language={ro.customer.language} roId={ro.ro_id} />
-          ))}
-        </section>
-      )}
+      <StagePanel ro={ro} />
 
-      {ro.open_questions.length > 0 && (
-        <section aria-label={t('advisor.questions')} className="space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">{t('advisor.questions')}</h3>
-          {ro.open_questions.map((q) => (
-            <QuestionCard key={q.id} question={q} roId={ro.ro_id} />
-          ))}
-        </section>
-      )}
-
-      <FindingsTable findings={ro.findings} />
-      <EtdPanel ro={ro} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <EtdPanel ro={ro} />
+        <FindingsTable findings={ro.findings} />
+      </div>
       <LinesTable lines={ro.all_lines} />
+      <QuestionChat ro={ro} />
     </div>
   )
 }

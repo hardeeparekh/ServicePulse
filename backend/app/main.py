@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     db.init_engine()
     app.state.http = httpx.AsyncClient()
-    app.state.llm = build_llm(settings.gemini_api_key)
+    app.state.llm = build_llm(settings.gemini_api_key, settings.gemini_model)
     app.state.transcriber = Transcriber(settings.gemini_api_key)
     logging.getLogger(__name__).info(
         "ServicePulse up: llm=%s supabase=%s sms_dry_run=%s",

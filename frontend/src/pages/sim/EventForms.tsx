@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Severity, SimCatalog } from '../../api/types'
 import { Button } from '../../components/Button'
+import { chip, field, labelText, textArea } from './simStyles'
 
 type Payload = Record<string, unknown>
 
@@ -12,7 +13,6 @@ interface FormProps {
 }
 
 const SEVERITIES: Severity[] = ['green', 'yellow', 'red', 'safety']
-const field = 'mt-1 block w-full rounded-lg border border-line-strong p-2 text-sm'
 
 interface NoteDraft {
   key: number
@@ -46,7 +46,7 @@ export function MpiForm({ catalog, busy, onSubmit }: FormProps) {
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <label className="flex-1 text-sm text-ink-secondary">
+        <label className={`flex-1 ${labelText}`}>
           {t('sim.sampleNote')}
           <select value={pick} onChange={(e) => setPick(Number(e.target.value))} className={field}>
             {catalog.sample_notes.map((s, i) => (
@@ -57,18 +57,18 @@ export function MpiForm({ catalog, busy, onSubmit }: FormProps) {
         <Button variant="secondary" className="self-end" onClick={add}>{t('sim.addNote')}</Button>
       </div>
       {notes.map((n) => (
-        <fieldset key={n.key} className="space-y-2 rounded-lg border border-line p-2">
+        <fieldset key={n.key} className="space-y-2 rounded-xl border border-line bg-white p-3">
           <legend className="px-1 font-mono text-xs">{n.op_code}</legend>
-          <label className="block text-sm text-ink-secondary">
+          <label className={labelText}>
             {t('sim.transcript')}
-            <textarea value={n.transcript} onChange={(e) => update(n.key, { transcript: e.target.value })} rows={2} className={field} />
+            <textarea value={n.transcript} onChange={(e) => update(n.key, { transcript: e.target.value })} rows={2} className={textArea} />
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-sm text-ink-secondary">
+            <label className={labelText}>
               {t('sim.reading')}
               <input type="number" step="any" value={n.reading} onChange={(e) => update(n.key, { reading: e.target.value })} className={field} />
             </label>
-            <label className="text-sm text-ink-secondary">
+            <label className={labelText}>
               {t('sim.techSeverity')}
               <select value={n.tech_severity} onChange={(e) => update(n.key, { tech_severity: e.target.value as Severity })} className={field}>
                 {SEVERITIES.map((s) => (
@@ -100,16 +100,16 @@ export function EstimateForm({ catalog, busy, onSubmit }: FormProps) {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-1">
+      <div className="flex flex-wrap gap-2">
         {catalog.op_codes.map((o) => (
-          <label key={o.op_code} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={selected.includes(o.op_code)} onChange={() => toggle(o.op_code)} />
+          <label key={o.op_code} className={chip}>
+            <input type="checkbox" className="sr-only" checked={selected.includes(o.op_code)} onChange={() => toggle(o.op_code)} />
             {o.customer_name_en}
           </label>
         ))}
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={menu} onChange={(e) => setMenu(e.target.checked)} />
+      <label className="flex items-center gap-2 text-sm text-ink-secondary">
+        <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={menu} onChange={(e) => setMenu(e.target.checked)} />
         {t('sim.menuPricing')}
       </label>
       <Button disabled={busy || selected.length === 0} onClick={submit}>{t('sim.createEstimate')}</Button>
@@ -129,7 +129,7 @@ export function PartsForm({ catalog, busy, onSubmit, withEta }: PartsFormProps) 
 
   return (
     <div className="space-y-3">
-      <label className="block text-sm text-ink-secondary">
+      <label className={labelText}>
         {t('sim.opCode')}
         <select value={opCode} onChange={(e) => setOpCode(e.target.value)} className={field}>
           {catalog.op_codes.map((o) => (
@@ -138,7 +138,7 @@ export function PartsForm({ catalog, busy, onSubmit, withEta }: PartsFormProps) 
         </select>
       </label>
       {withEta && (
-        <label className="block text-sm text-ink-secondary">
+        <label className={labelText}>
           {t('sim.etaMinutes')}
           <input type="number" min={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={field} />
         </label>
