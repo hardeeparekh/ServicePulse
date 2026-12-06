@@ -1,4 +1,4 @@
-import type { CustomerStep, EventSource, EventType, Stage } from '../api/types'
+import type { CustomerStep, EventSource, EventType, Stage, TimelineStep } from '../api/types'
 
 export const CUSTOMER_STEPS: CustomerStep[] = ['check_in', 'in_bay', 'inspection', 'decision', 'repair', 'qc', 'ready', 'done']
 
@@ -43,4 +43,16 @@ export const EVENT_RULES: Record<Exclude<EventType, 'ro_opened'>, EventRule> = {
 
 export function isEventValid(type: keyof typeof EVENT_RULES, stage: Stage): boolean {
   return EVENT_RULES[type].from.includes(stage)
+}
+
+/** Index of the step the car is at: the current one, else the last reached one. */
+export function currentStepIndex(steps: TimelineStep[]): number {
+  const cur = steps.findIndex((s) => s.current)
+  if (cur !== -1) return cur
+  return steps.reduce((last, s, i) => (s.reached_at !== null ? i : last), 0)
+}
+
+/** Percent complete, counting the current step as reached (1 of 8 = 13%). */
+export function progressPercent(steps: TimelineStep[]): number {
+  return steps.length ? Math.round(((currentStepIndex(steps) + 1) / steps.length) * 100) : 0
 }

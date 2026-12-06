@@ -30,7 +30,7 @@ export function QueueList({ items, selectedId, onSelect }: QueueListProps) {
             onClick={() => onSelect(item.ro_id)}
             aria-current={item.ro_id === selectedId ? 'true' : undefined}
             className={`w-full rounded-xl border p-3 text-left shadow-sm transition-colors ${
-              item.ro_id === selectedId ? 'border-brand-500 bg-brand-500/10' : 'border-line bg-surface-raised hover:bg-surface'
+              item.ro_id === selectedId ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/15' : 'border-line/70 bg-white hover:border-brand-200 hover:bg-[#f7fcfa]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">

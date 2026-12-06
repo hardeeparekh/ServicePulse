@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
-type Size = 'md' | 'lg'
+type Size = 'sm' | 'md' | 'lg'
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-primary-fg hover:bg-primary-hover disabled:bg-line disabled:text-muted',
@@ -11,6 +11,7 @@ const VARIANTS: Record<Variant, string> = {
 }
 
 const SIZES: Record<Size, string> = {
+  sm: 'min-h-8 px-3 py-1 text-xs',
   md: 'min-h-10 px-3 py-2 text-sm',
   lg: 'min-h-12 px-4 py-3 text-base',
 }

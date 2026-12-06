@@ -41,6 +41,7 @@ class Settings(BaseSettings):
 
     # LLM
     gemini_api_key: str | None = None
+    gemini_model: str | None = None  # defaults to app.intel.llm.MODEL_NAME
 
     # SMS
     twilio_account_sid: str | None = None

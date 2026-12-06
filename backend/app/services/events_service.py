@@ -15,14 +15,22 @@ from typing import Any
 
 import httpx
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.security import new_customer_token, token_expiry
 from app.domain.debounce import visible_after
 from app.domain.policy import MessageKind
-from app.domain.stages import EventType, InvalidTransition, Stage, apply_event
+from app.domain.stages import (
+    CUSTOMER_STEP_ORDER,
+    CustomerStep,
+    EventType,
+    InvalidTransition,
+    Stage,
+    apply_event,
+    customer_step,
+)
 from app.intel.llm import LLM
 from app.intel.transcribe import Transcriber
 from app.models import Customer, EstimateLine, RepairOrder, RoEvent, RoMilestone, Vehicle
@@ -305,3 +313,86 @@ async def _handle(
         return 0
 
     return 0
+
+
+# ---------------------------------------------------------------------------
+# Advisor sets the customer step by hand
+# ---------------------------------------------------------------------------
+
+_MAX_HOPS = 12  # more than the longest path through the stage machine
+
+
+async def advance_to_step(
+    session: AsyncSession, deps: Deps, ro: RepairOrder, target: CustomerStep, *, advisor_id: str
+) -> int:
+    """Move `ro` forward until its customer step is `target`. Returns messages drafted.
+
+    Each hop is an ordinary DMS event through ingest(), so milestones, message
+    drafts, ETD and the audit log behave exactly as if the shop floor sent it.
+    Stages only move forward: the stage machine has no way back.
+    """
+    order = list(CUSTOMER_STEP_ORDER)
+    if order.index(customer_step(Stage(ro.stage))) > order.index(target):
+        raise HTTPException(status.HTTP_409_CONFLICT, "stages can only move forward")
+
+    drafted = 0
+    for _ in range(_MAX_HOPS):
+        stage = Stage(ro.stage)
+        if customer_step(stage) is target:
+            break
+        if target is CustomerStep.DECISION and stage in (Stage.INSPECTION, Stage.QUOTE):
+            # No DMS event lands here without an estimate card; the advisor is saying the customer now owes a decision.
+            ro.stage = Stage.AWAITING_DECISION.value
+            session.add(RoMilestone(ro_id=ro.id, stage=ro.stage, visible_after=datetime.now(UTC)))
+            await audit.record(
+                session,
+                ro_id=ro.id,
+                actor_type="advisor",
+                action="event.manual_decision",
+                details={"from": stage.value, "to": ro.stage, "advisor_id": advisor_id},
+            )
+            continue
+        etype, payload = await _next_hop(session, ro, stage)
+        result = await ingest(
+            session,
+            deps,
+            event_type=etype.value,
+            ro_id=ro.id,
+            source="advisor",
+            idempotency_key=f"advisor-step-{uuid.uuid4()}",
+            payload=payload,
+            occurred_at=None,
+        )
+        drafted += result.messages_created
+    else:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"could not reach {target.value} from {ro.stage}")
+
+    # The advisor confirmed this by hand, so skip the clock-flicker debounce and show it now.
+    now = datetime.now(UTC)
+    await session.execute(
+        update(RoMilestone).where(RoMilestone.ro_id == ro.id, RoMilestone.visible_after > now).values(visible_after=now)
+    )
+    await session.flush()
+    return drafted
+
+
+async def _next_hop(session: AsyncSession, ro: RepairOrder, stage: Stage) -> tuple[EventType, dict[str, Any]]:
+    """The one event that moves `stage` one step closer to done."""
+    if stage in (Stage.CHECKED_IN, Stage.DISPATCHED):
+        return EventType.TECH_CLOCK_ON, {}
+    if stage is Stage.IN_BAY:
+        return EventType.MPI_UPLOADED, {"findings": []}
+    if stage in (Stage.INSPECTION, Stage.QUOTE, Stage.AWAITING_DECISION):
+        return EventType.REPAIR_STARTED, {}
+    if stage is Stage.PARTS_HOLD:
+        held = await session.scalar(
+            select(EstimateLine.op_code).where(EstimateLine.ro_id == ro.id, EstimateLine.parts_in_stock.is_(False))
+        )
+        return EventType.PARTS_ARRIVED, {"op_code": held or ""}
+    if stage is Stage.REPAIR:
+        return EventType.QC_PASSED, {}
+    if stage is Stage.QC:
+        return EventType.VEHICLE_STAGED, {}
+    if stage is Stage.STAGED:
+        return EventType.VEHICLE_PICKED_UP, {}
+    raise HTTPException(status.HTTP_409_CONFLICT, f"no next stage after {stage.value}")
