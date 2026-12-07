@@ -222,20 +222,6 @@
     "sdkError": "No se pudo cargar Razorpay Checkout. Revise su conexión.",
     "failed": "El pago falló o fue cancelado. Inténtelo de nuevo."
   },
-<<<<<<< Updated upstream
-=======
-  "ready": {
-    "title": "Su auto está lavado y al frente",
-    "pay": "Pagar con Razorpay",
-    "amountDue": "Total a pagar: {{usd}} ({{inr}})",
-    "noBalance": "Sin saldo pendiente.",
-    "paidTitle": "Pago completado",
-    "paidAmount": "Pagado {{inr}} ({{usd}})",
-    "paymentId": "ID de pago: {{id}}",
-    "sdkError": "No se pudo cargar Razorpay Checkout. Revise su conexión.",
-    "failed": "El pago falló o fue cancelado. Inténtelo de nuevo."
-  },
->>>>>>> Stashed changes
   "wrapup": {
     "title": "Resumen de la visita",
     "completed": "Realizado hoy",
@@ -333,8 +319,6 @@
     "total": "Total",
     "auditLog": "Registro de auditoría",
     "rawEvents": "Eventos sin procesar",
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
     "stage": {
       "title": "Etapa",
       "hint": "Arrastra el auto (o haz clic en un paso) para avanzar esta orden.",
@@ -377,17 +361,10 @@
       "placeholder": "Escribe tu respuesta…",
       "shortcut": "⌘ + Enter para enviar",
       "sending": "Enviando…"
-    }
-=======
+    },
     "payment": "Pago",
     "paid": "Pagado",
     "unpaid": "Pendiente"
->>>>>>> Stashed changes
-=======
-    "payment": "Pago",
-    "paid": "Pagado",
-    "unpaid": "Pendiente"
->>>>>>> Stashed changes
   },
   "sim": {
     "title": "Simulador del concesionario",

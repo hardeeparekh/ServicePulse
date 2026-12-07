@@ -222,20 +222,6 @@
     "sdkError": "Razorpay Checkout failed to load. Check your internet connection.",
     "failed": "Payment failed or was cancelled. Please try again."
   },
-<<<<<<< Updated upstream
-=======
-  "ready": {
-    "title": "Your car is washed and at the front",
-    "pay": "Pay with Razorpay",
-    "amountDue": "Total due: {{usd}} ({{inr}})",
-    "noBalance": "No balance due.",
-    "paidTitle": "Payment complete",
-    "paidAmount": "Paid {{inr}} ({{usd}})",
-    "paymentId": "Payment ID: {{id}}",
-    "sdkError": "Razorpay Checkout failed to load. Check your internet connection.",
-    "failed": "Payment failed or was cancelled. Please try again."
-  },
->>>>>>> Stashed changes
   "wrapup": {
     "title": "Visit summary",
     "completed": "Completed today",
@@ -333,8 +319,6 @@
     "total": "Total",
     "auditLog": "Audit log",
     "rawEvents": "Raw events",
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
     "stage": {
       "title": "Stage",
       "hint": "Drag the car (or click a step) to move this repair order forward.",
@@ -377,17 +361,10 @@
       "placeholder": "Type your reply…",
       "shortcut": "⌘ + Enter to send",
       "sending": "Sending…"
-    }
-=======
+    },
     "payment": "Payment",
     "paid": "Paid",
     "unpaid": "Pending"
->>>>>>> Stashed changes
-=======
-    "payment": "Payment",
-    "paid": "Paid",
-    "unpaid": "Pending"
->>>>>>> Stashed changes
   },
   "sim": {
     "title": "Dealer simulator",

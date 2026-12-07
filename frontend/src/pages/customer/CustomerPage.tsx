@@ -222,7 +222,6 @@ function CustomerView({ view, token }: { view: CustomerRoView; token: string }) 
   const decided = view.lines.filter((l) => l.status !== 'sent')
 
   return (
-<<<<<<< Updated upstream
     <div className="flex min-h-screen">
       <Sidebar />
       <div className="mx-auto w-full max-w-6xl space-y-4 p-4 sm:p-6">
@@ -230,7 +229,7 @@ function CustomerView({ view, token }: { view: CustomerRoView; token: string }) 
         <VehicleSummary view={view} />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-4">
-            {view.is_ready && <ReadyCard payUrl={view.pay_url} />}
+            {view.is_ready && <ReadyCard view={view} token={token} />}
             <JourneyCard steps={view.timeline} stage={view.stage} />
             {undecided.length > 0 && (
               <section aria-label={t('decision.title')} className="space-y-3">
@@ -253,25 +252,6 @@ function CustomerView({ view, token }: { view: CustomerRoView; token: string }) 
         <Footer token={token} optedIn={view.customer.sms_opt_in} />
         <AskChat token={token} questions={view.questions} advisorName={view.advisor?.display_name} />
       </div>
-=======
-    <div className="space-y-4">
-      <Header view={view} token={token} />
-      {view.is_ready && <ReadyCard view={view} token={token} />}
-      <EtdCard view={view} token={token} />
-      <Timeline steps={view.timeline} stage={view.stage} />
-      {undecided.length > 0 && (
-        <section aria-label={t('decision.title')} className="space-y-3">
-          <h2 className="text-base font-semibold text-ink">{t('decision.title')}</h2>
-          {undecided.map((line) => (
-            <DecisionCard key={line.id} line={line} token={token} />
-          ))}
-        </section>
-      )}
-      <Receipt lines={decided} />
-      {view.wrapup && <WrapupCard wrapup={view.wrapup} token={token} view={view} />}
-      <AskBox token={token} questions={view.questions} />
-      <Footer token={token} optedIn={view.customer.sms_opt_in} />
->>>>>>> Stashed changes
     </div>
   )
 }

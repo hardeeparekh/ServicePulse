@@ -1,22 +1,9 @@
 import { request } from './client'
 import type {
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
   AdvisorLineBody, AdvisorMe, AdvisorMessage, AdvisorRoView, CustomerRoView, CustomerStep, DecisionBody, DmsEvent, Etd,
-  EtdOverrideBody, EstimateLineView, EventResult, Language, OkResult, OpenQuestion, Outbox, PickupBody,
-  QueueItem, QuestionResult, RatingBody, SimCatalog, SimReplayBody, SimReplayResult, SimRoBody, SimRoResult,
-  SimRoSummary,
-=======
-=======
->>>>>>> Stashed changes
-  AdvisorLineBody, AdvisorMe, AdvisorMessage, AdvisorRoView, CustomerRoView, DecisionBody, DmsEvent, Etd,
   EtdOverrideBody, EstimateLineView, EventResult, Language, OkResult, OpenQuestion, Outbox, PaymentOrderResponse,
   PaymentVerifyBody, PickupBody, QueueItem, QuestionResult, RatingBody, SimCatalog, SimReplayBody, SimReplayResult,
   SimRoBody, SimRoResult, SimRoSummary,
-<<<<<<< Updated upstream
->>>>>>> Stashed changes
-=======
->>>>>>> Stashed changes
 } from './types'
 
 const enc = encodeURIComponent
