@@ -63,8 +63,13 @@ def database_url() -> str:
     time.sleep(1)
     _psql(ROOT / "supabase/local/0000_auth_stub.sql")
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
     for migration in sorted((ROOT / "supabase/migrations").glob("*.sql")):
         _psql(migration)
+=======
+    for mig in sorted((ROOT / "supabase/migrations").glob("*.sql")):
+        _psql(mig)
+>>>>>>> Stashed changes
 =======
     for mig in sorted((ROOT / "supabase/migrations").glob("*.sql")):
         _psql(mig)
