@@ -28,6 +28,7 @@ from app.models import (
     RoMilestone,
 )
 from app.schemas import views as v
+from app.services import payment_service
 
 CUSTOMER_VISIBLE_LINE_STATUSES = ("sent", "approved", "deferred", "declined", "completed")
 PICKUP_OPTIONS: list[str] = ["new_slot", "shuttle", "loaner", "overnight"]
@@ -196,6 +197,7 @@ async def customer_view(session: AsyncSession, ro: RepairOrder, *, now: datetime
         questions=await _questions(session, ro),
         wrapup=await _wrapup(session, ro, lines),
         pay_url=f"{get_settings().public_base_url}/pay/{ro.id}" if ready else None,
+        payment=await payment_service.build_payment_view(session, ro, lines),
     )
 
 

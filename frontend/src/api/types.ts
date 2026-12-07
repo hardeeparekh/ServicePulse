@@ -28,6 +28,34 @@ export interface CustomerQuestion {
   advisor_reply: string | null; created_at: string
 }
 
+export interface WrapupView { completed: string[]; deferred: string[]; next_service_due: string | null; rated: boolean }
+export type PaymentStatus = 'unpaid' | 'created' | 'paid' | 'failed'
+export interface PaymentView {
+  status: PaymentStatus
+  amount_cents: number
+  amount_paise: number
+  currency: string
+  razorpay_order_id: string | null
+  razorpay_payment_id: string | null
+  paid_at: string | null
+}
+export interface PaymentOrderResponse {
+  key_id: string
+  order_id: string
+  amount_paise: number
+  amount_cents: number
+  currency: string
+  ro_number: string
+  customer_name: string
+  dealership_name: string
+  description: string
+}
+export interface PaymentVerifyBody {
+  razorpay_order_id: string
+  razorpay_payment_id: string
+  razorpay_signature: string
+}
+
 export interface CustomerRoView {
   ro_id: string; ro_number: string
   vehicle: { year: number | null; make: string; model: string; trim: string | null; vehicle_number?: string | null }
@@ -40,8 +68,9 @@ export interface CustomerRoView {
   lines: EstimateLineView[]
   delay: { active: boolean; message: string | null; options: PickupChoice[]; chosen: string | null }
   questions: CustomerQuestion[]
-  wrapup: { completed: string[]; deferred: string[]; next_service_due: string | null; rated: boolean } | null
+  wrapup: WrapupView | null
   pay_url: string | null
+  payment?: PaymentView | null
 }
 
 export type CustomerDecision = 'approved' | 'deferred' | 'ask_advisor'

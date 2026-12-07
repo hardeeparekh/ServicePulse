@@ -367,6 +367,22 @@ class ShopCapacity(Base):
     booked_hours: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="0")
 
 
+class Payment(Base):
+    __tablename__ = "payments"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), **_uuid_pk)
+    ro_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("repair_orders.id", ondelete="CASCADE"))
+    razorpay_order_id: Mapped[str] = mapped_column(Text, unique=True)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(Text)
+    razorpay_signature: Mapped[str | None] = mapped_column(Text)
+    amount_cents: Mapped[int] = mapped_column(Integer)
+    amount_paise: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(Text, server_default="INR")
+    status: Mapped[str] = mapped_column(Text, server_default="created")
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now)
+
+
 __all__ = [
     "Advisor",
     "AuditLog",
@@ -381,6 +397,7 @@ __all__ = [
     "EstimateLine",
     "InspectionFinding",
     "OpCodeHistory",
+    "Payment",
     "PickupChoice",
     "Rating",
     "RepairOrder",

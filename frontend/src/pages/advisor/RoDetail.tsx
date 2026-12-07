@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { advisorApi } from '../../api/endpoints'
 import type { AdvisorRoView } from '../../api/types'
 import { QueryState } from '../../components/QueryState'
+<<<<<<< Updated upstream
+=======
+import { formatDateTime, formatInrPaise } from '../../lib/format'
+>>>>>>> Stashed changes
 import { queryKeys } from '../../lib/queryKeys'
 import { useRoLive } from '../../lib/realtime'
 import { EtdPanel } from './EtdPanel'
@@ -17,6 +21,7 @@ function RoBody({ ro }: { ro: AdvisorRoView }) {
 
   return (
     <div className="space-y-4">
+<<<<<<< Updated upstream
       <header className="space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl font-bold text-ink">
@@ -44,6 +49,25 @@ function RoBody({ ro }: { ro: AdvisorRoView }) {
             <dd className="font-medium text-ink">{vehicle || '—'}</dd>
           </div>
         </dl>
+=======
+      <header>
+        <h2 className="text-xl font-bold text-ink">
+          {ro.ro_number} · {ro.customer.first_name} {ro.customer.last_name ?? ''}
+        </h2>
+        <p className="text-sm text-ink-secondary">
+          {vehicle} · {t(`stage.${ro.stage}`)} · {ro.customer.phone_e164} · {ro.customer.language.toUpperCase()}
+          {ro.payment && (
+            <>
+              {' · '}
+              <span className={ro.payment.status === 'paid' ? 'font-semibold text-brand-700' : 'text-ink-secondary'}>
+                {t('advisor.payment')}:{' '}
+                {ro.payment.status === 'paid' ? t('advisor.paid') : t('advisor.unpaid')}{' '}
+                ({formatInrPaise(ro.payment.amount_paise)})
+              </span>
+            </>
+          )}
+        </p>
+>>>>>>> Stashed changes
       </header>
 
       <StagePanel ro={ro} />

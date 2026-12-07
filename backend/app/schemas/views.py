@@ -121,6 +121,28 @@ class WrapupView(BaseModel):
     rated: bool
 
 
+class PaymentView(BaseModel):
+    status: Literal["unpaid", "created", "paid", "failed"]
+    amount_cents: int
+    amount_paise: int
+    currency: str = "INR"
+    razorpay_order_id: str | None = None
+    razorpay_payment_id: str | None = None
+    paid_at: datetime | None = None
+
+
+class PaymentOrderResponse(BaseModel):
+    key_id: str
+    order_id: str
+    amount_paise: int
+    amount_cents: int
+    currency: str
+    ro_number: str
+    customer_name: str
+    dealership_name: str
+    description: str
+
+
 class CustomerRoView(BaseModel):
     ro_id: UUID
     ro_number: str
@@ -139,6 +161,7 @@ class CustomerRoView(BaseModel):
     questions: list[QuestionView]
     wrapup: WrapupView | None
     pay_url: str | None
+    payment: PaymentView | None = None
 
 
 class FindingView(BaseModel):

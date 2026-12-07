@@ -59,6 +59,12 @@ class LanguageRequest(BaseModel):
     language: Language
 
 
+class PaymentVerifyRequest(BaseModel):
+    razorpay_order_id: str = Field(min_length=1, max_length=128)
+    razorpay_payment_id: str = Field(min_length=1, max_length=128)
+    razorpay_signature: str = Field(min_length=1, max_length=256)
+
+
 class SendRequest(BaseModel):
     text: str | None = Field(default=None, max_length=1000)
 

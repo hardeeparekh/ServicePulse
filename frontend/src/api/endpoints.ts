@@ -1,9 +1,16 @@
 import { request } from './client'
 import type {
+<<<<<<< Updated upstream
   AdvisorLineBody, AdvisorMe, AdvisorMessage, AdvisorRoView, CustomerRoView, CustomerStep, DecisionBody, DmsEvent, Etd,
   EtdOverrideBody, EstimateLineView, EventResult, Language, OkResult, OpenQuestion, Outbox, PickupBody,
   QueueItem, QuestionResult, RatingBody, SimCatalog, SimReplayBody, SimReplayResult, SimRoBody, SimRoResult,
   SimRoSummary,
+=======
+  AdvisorLineBody, AdvisorMe, AdvisorMessage, AdvisorRoView, CustomerRoView, DecisionBody, DmsEvent, Etd,
+  EtdOverrideBody, EstimateLineView, EventResult, Language, OkResult, OpenQuestion, Outbox, PaymentOrderResponse,
+  PaymentVerifyBody, PickupBody, QueueItem, QuestionResult, RatingBody, SimCatalog, SimReplayBody, SimReplayResult,
+  SimRoBody, SimRoResult, SimRoSummary,
+>>>>>>> Stashed changes
 } from './types'
 
 const enc = encodeURIComponent
@@ -23,6 +30,9 @@ export const customerApi = {
   setLanguage: (token: string, language: Language) =>
     request<OkResult>('POST', `/c/${enc(token)}/language`, { body: { language } }),
   optOut: (token: string) => request<OkResult>('POST', `/c/${enc(token)}/opt-out`),
+  createPayOrder: (token: string) => request<PaymentOrderResponse>('POST', `/c/${enc(token)}/pay/order`),
+  verifyPayment: (token: string, body: PaymentVerifyBody) =>
+    request<CustomerRoView>('POST', `/c/${enc(token)}/pay/verify`, { body }),
 }
 
 export const advisorApi = {

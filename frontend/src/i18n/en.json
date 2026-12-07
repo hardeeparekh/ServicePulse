@@ -211,7 +211,17 @@
     "openChat": "Open questions chat",
     "empty": "Have a question about your car? Type it below and we'll answer right away."
   },
-  "ready": { "title": "Your car is washed and at the front", "pay": "Pay now" },
+  "ready": {
+    "title": "Your car is washed and at the front",
+    "pay": "Pay with Razorpay",
+    "amountDue": "Total due: {{usd}} ({{inr}})",
+    "noBalance": "No balance due.",
+    "paidTitle": "Payment complete",
+    "paidAmount": "Paid {{inr}} ({{usd}})",
+    "paymentId": "Payment ID: {{id}}",
+    "sdkError": "Razorpay Checkout failed to load. Check your internet connection.",
+    "failed": "Payment failed or was cancelled. Please try again."
+  },
   "wrapup": {
     "title": "Visit summary",
     "completed": "Completed today",
@@ -309,6 +319,7 @@
     "total": "Total",
     "auditLog": "Audit log",
     "rawEvents": "Raw events",
+<<<<<<< Updated upstream
     "stage": {
       "title": "Stage",
       "hint": "Drag the car (or click a step) to move this repair order forward.",
@@ -352,6 +363,11 @@
       "shortcut": "⌘ + Enter to send",
       "sending": "Sending…"
     }
+=======
+    "payment": "Payment",
+    "paid": "Paid",
+    "unpaid": "Pending"
+>>>>>>> Stashed changes
   },
   "sim": {
     "title": "Dealer simulator",

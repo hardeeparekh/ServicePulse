@@ -11,7 +11,7 @@ from app.core.security import customer_ro
 from app.models import RepairOrder
 from app.schemas import requests as rq
 from app.schemas import views as v
-from app.services import customer_actions, realtime, views_service
+from app.services import customer_actions, payment_service, realtime, views_service
 from app.services.events_service import Deps
 
 router = APIRouter(prefix="/c", tags=["customer"])
@@ -100,3 +100,24 @@ async def language(
 async def opt_out(ro: RepairOrder = Depends(customer_ro), session: AsyncSession = Depends(get_session)) -> v.Ok:
     await customer_actions.opt_out(session, ro)
     return v.Ok()
+
+
+@router.post("/{token}/pay/order", response_model=v.PaymentOrderResponse)
+async def create_payment_order(
+    ro: RepairOrder = Depends(customer_ro),
+    session: AsyncSession = Depends(get_session),
+    d: Deps = Depends(deps),
+) -> v.PaymentOrderResponse:
+    return await payment_service.create_order(session, d.http, ro)
+
+
+@router.post("/{token}/pay/verify", response_model=v.CustomerRoView)
+async def verify_payment(
+    body: rq.PaymentVerifyRequest,
+    ro: RepairOrder = Depends(customer_ro),
+    session: AsyncSession = Depends(get_session),
+    d: Deps = Depends(deps),
+) -> v.CustomerRoView:
+    await payment_service.verify_payment(session, ro, body)
+    await _notify(d, ro, "payment")
+    return await views_service.customer_view(session, ro)

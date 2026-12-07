@@ -147,6 +147,20 @@ function setStage(ro: MockRo, stage: Stage): void {
   v.customer_step = STAGE_TO_STEP[stage]
   v.is_ready = stage === 'staged'
   v.pay_url = stage === 'staged' ? `https://pay.example.com/mock/${ro.token}` : null
+  if (stage === 'staged' && !v.payment) {
+    const amountCents = v.all_lines
+      .filter((l) => l.status === 'approved' || l.status === 'completed' || (!l.is_asr && l.status !== 'declined' && l.status !== 'deferred'))
+      .reduce((sum, l) => sum + l.total_cents, 0)
+    v.payment = {
+      status: 'unpaid',
+      amount_cents: amountCents,
+      amount_paise: amountCents > 0 ? Math.max(100, amountCents * 85) : 0,
+      currency: 'INR',
+      razorpay_order_id: null,
+      razorpay_payment_id: null,
+      paid_at: null,
+    }
+  }
   const now = iso(Date.now())
   const idx = CUSTOMER_STEPS.indexOf(v.customer_step)
   CUSTOMER_STEPS.forEach((step, i) => {
@@ -231,7 +245,7 @@ export function createRo(params: NewRoParams): MockRo {
     promise_at: params.promiseAt,
     etd: { status: 'on_track', window_start: null, window_end: null, reasons: [] },
     timeline: [], lines: [], delay: { active: false, message: null, options: [], chosen: null },
-    questions: [], wrapup: null, pay_url: null,
+    questions: [], wrapup: null, pay_url: null, payment: null,
     all_lines: [], findings: [], messages: [], open_questions: [],
     etd_detail: { status: 'on_track', projected_done: null, approve_by_for_same_day: null, reasons: [], inputs: {} },
     audit: [], events: [],
@@ -451,7 +465,7 @@ export function projectCustomer(ro: MockRo): CustomerRoView {
     customer: { first_name: v.customer.first_name, language: lang, sms_opt_in: v.customer.sms_opt_in },
     dealership: v.dealership, advisor: v.advisor, stage: v.stage, customer_step: v.customer_step, is_ready: v.is_ready,
     promise_at: v.promise_at, etd: v.etd, timeline: v.timeline, lines, delay: v.delay, questions: v.questions,
-    wrapup, pay_url: v.pay_url,
+    wrapup, pay_url: v.pay_url, payment: v.payment ?? null,
   }
 }
 

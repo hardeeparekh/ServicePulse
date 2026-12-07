@@ -2,6 +2,10 @@ export function formatCents(cents: number, locale = 'en-US'): string {
   return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(cents / 100)
 }
 
+export function formatInrPaise(paise: number): string {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(paise / 100)
+}
+
 function timeParts(iso: string, locale: string): { clock: string; period: string } {
   const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(new Date(iso))
   const period = parts.find((p) => p.type === 'dayPeriod')?.value ?? ''
