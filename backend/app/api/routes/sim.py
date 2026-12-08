@@ -21,7 +21,7 @@ from app.core.db import get_session, session_factory
 from app.core.security import require_sim_key
 from app.models import Advisor, Customer, CustomerMessage, Dealership, EstimateLine, RepairOrder, RoEvent, Vehicle
 from app.schemas import requests as rq
-from app.services import estimate_service, events_service
+from app.services import audit, email_service, estimate_service, events_service
 from app.services.events_service import Deps
 
 log = logging.getLogger(__name__)
@@ -298,6 +298,38 @@ async def active_ros(session: AsyncSession = Depends(get_session)) -> list[dict]
             }
         )
     return out
+
+
+@router.post("/ros/{ro_id}/email-link")
+async def email_link(ro_id: uuid.UUID, session: AsyncSession = Depends(get_session)) -> dict:
+    """Email the customer their live tracking link (the address given when the RO was created)."""
+    ro = await session.get(RepairOrder, ro_id)
+    if ro is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "repair order not found")
+    to = (ro.customer.email or "").strip()
+    if not to:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "This customer has no email address")
+    opened = await session.scalar(select(RoEvent).where(RoEvent.ro_id == ro.id, RoEvent.event_type == "ro_opened"))
+    link = opened.payload.get("customer_link") if opened else None
+    if not link:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "This repair order has no tracking link")
+    msg = email_service.tracking_link_message(
+        to=to,
+        first_name=ro.customer.first_name,
+        dealership=ro.dealership.name,
+        vehicle=ro.vehicle.vehicle_number or ro.vehicle.label,
+        ro_number=ro.ro_number,
+        link=link,
+    )
+    try:
+        await email_service.send(msg)
+    except email_service.EmailNotConfigured as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e)) from e
+    except Exception as e:  # noqa: BLE001 - report SMTP failures to the caller
+        log.exception("tracking link email failed")
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Could not send the email: {e}") from e
+    await audit.record(session, ro_id=ro.id, actor_type="system", action="email.tracking_link", details={"to": to})
+    return {"sent_to": to}
 
 
 @router.get("/outbox")

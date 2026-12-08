@@ -63,6 +63,7 @@ const ROUTES: Route[] = [
   route('GET', '/sim/catalog', () => CATALOG),
   route('POST', '/sim/ro', (_p, b) => engine.createSimRo(asBody<SimRoBody>(b))),
   route('POST', '/sim/replay-day', (_p, b) => ({ started: true, ro_ids: engine.replayDay(asBody<SimReplayBody>(b)) })),
+  route('POST', '/sim/ros/([^/]+)/email-link', ([id]) => ({ sent_to: engine.findById(id).view.customer.email ?? '' })),
   route('GET', '/sim/outbox', (_p, _b, q) => ({ messages: engine.outboxList(Number(q.get('limit') ?? 50)) })),
   route('GET', '/sim/ros', () =>
     engine.listRos()

@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { simApi } from '../../api/endpoints'
 import type { SimRoSummary } from '../../api/types'
 import { Button } from '../../components/Button'
 import { Car, Panel, UserIcon } from '../customer/Timeline'
@@ -9,6 +11,13 @@ import { linkButton } from './simStyles'
 export function RoCustomerCard({ ro }: { ro?: SimRoSummary }) {
   const { t, i18n } = useTranslation()
   const [copied, setCopied] = useState(false)
+  const email = useMutation({ mutationFn: (roId: string) => simApi.emailLink(roId) })
+  const [emailedRo, setEmailedRo] = useState<string | null>(null)
+  if (ro && emailedRo !== ro.ro_id) {
+    // a different RO was selected: forget the previous send result
+    setEmailedRo(ro.ro_id)
+    email.reset()
+  }
 
   if (!ro) {
     return (
@@ -97,6 +106,24 @@ export function RoCustomerCard({ ro }: { ro?: SimRoSummary }) {
               {t('sim.openCustomer')}
             </a>
           </div>
+          <Button
+            className="mt-2 w-full gap-2"
+            onClick={() => email.mutate(ro.ro_id)}
+            disabled={!ro.customer_email || email.isPending}
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M3 7l9 6 9-6" />
+            </svg>
+            {email.isPending ? t('sim.emailSending') : t('sim.emailLink')}
+          </Button>
+          <p aria-live="polite" className="mt-1.5 text-xs">
+            {!ro.customer_email && <span className="text-muted">{t('sim.noEmail')}</span>}
+            {email.isSuccess && <span className="font-medium text-ok-fg">✓ {t('sim.emailSent', { email: email.data.sent_to })}</span>}
+            {email.isError && (
+              <span role="alert" className="text-danger-fg">{email.error instanceof Error ? email.error.message : t('common.error')}</span>
+            )}
+          </p>
         </div>
       )}
     </Panel>

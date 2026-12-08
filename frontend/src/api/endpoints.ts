@@ -54,5 +54,6 @@ export const simApi = {
   replayDay: (body: SimReplayBody) => request<SimReplayResult>('POST', '/sim/replay-day', { body }),
   outbox: (limit = 50) => request<Outbox>('GET', '/sim/outbox', { query: { limit } }),
   ros: () => request<SimRoSummary[]>('GET', '/sim/ros'),
+  emailLink: (roId: string) => request<{ sent_to: string }>('POST', `/sim/ros/${roId}/email-link`),
   event: (body: DmsEvent) => request<EventResult>('POST', '/events', { body }),
 }
