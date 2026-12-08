@@ -5,10 +5,12 @@ Nothing here is secret in code. See backend/.env.example for the list.
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
+from typing import Annotated
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -36,9 +38,6 @@ class Settings(BaseSettings):
     dev_auth_bypass: bool = False
     dev_advisor_id: str | None = None
 
-    # Shared secret for /events and /sim outside dev (header X-Sim-Key).
-    sim_key: str | None = None
-
     # LLM
     gemini_api_key: str | None = None
     gemini_model: str | None = None  # defaults to app.intel.llm.MODEL_NAME
@@ -56,13 +55,33 @@ class Settings(BaseSettings):
 
     # Links
     public_base_url: str = Field(default="http://localhost:5173", description="Frontend origin for magic links")
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
-
-    # Shared secret for /events and /sim outside dev.
-    sim_key: str | None = None
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:5173"])
 
     customer_token_ttl_days: int = 10
     debounce_seconds: int = 45
+
+    @field_validator("public_base_url", mode="after")
+    @classmethod
+    def _strip_public_base_slash(cls, v: str) -> str:
+        return v.strip().rstrip("/")
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, v: object) -> list[str]:
+        if isinstance(v, list):
+            items = [str(x) for x in v]
+        elif isinstance(v, str):
+            raw = v.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                parsed = json.loads(raw)
+                items = [str(x) for x in parsed] if isinstance(parsed, list) else [raw]
+            else:
+                items = raw.split(",")
+        else:
+            return []
+        return [item.strip().rstrip("/") for item in items if item.strip()]
 
     @property
     def supabase_configured(self) -> bool:

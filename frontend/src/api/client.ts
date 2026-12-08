@@ -3,7 +3,7 @@ import { mockRequest } from './mock'
 
 export { ApiError }
 
-export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000/api/v1'
+export const API_BASE: string = (import.meta.env.VITE_API_BASE ?? 'http://localhost:8000/api/v1').replace(/\/+$/, '')
 export const MOCK_API: boolean = import.meta.env.VITE_MOCK_API === 'true'
 const SIM_KEY = import.meta.env.VITE_SIM_KEY
 
