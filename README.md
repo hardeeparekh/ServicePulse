@@ -63,23 +63,9 @@ A mobile-friendly web page opened from a private magic link (no app download or 
 
 ## Quick Start
 
-### Demo Advisor Login (For Evaluators)
+### Advisor Login (Authorized Dealership Access)
 
-To test the **Service Advisor Console** (`/advisor`) on the live deployment without creating a new account, sign in with the demo advisor credentials:
+Since Service Advisors are internal authorized dealership staff, self-serve account creation is intentionally not provided. To access and test the **Service Advisor Console** (`/advisor`) on the live deployment, please sign in using the authorized advisor credentials:
 
 * **Email:** `hardeeparekh36@gmail.com`
 * **Password:** `abc123`
-
-### Option 1: Full Stack (Backend + Frontend + Postgres or Supabase)
-
-1. **Database:** Run `docker compose up -d db` for local Postgres, or apply all migrations in `supabase/migrations/` (`0001_init.sql`, `0002_customer_email_vehicle_number.sql`, `0002_payments.sql`) in your Supabase SQL Editor.
-2. **Backend (`backend/`):**
-   * Create a Python 3.12 virtual environment and install dependencies (`pip install -e ".[dev]"` or `uv`).
-   * Configure `backend/.env` with `DATABASE_URL`, `DEV_AUTH_BYPASS`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PUBLIC_BASE_URL`, `CORS_ORIGINS`, `SIM_KEY` (when `APP_ENV != dev`), and optional `GEMINI_API_KEY`, `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET`, `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`EMAIL_FROM`.
-   * Seed demo data with `python -m scripts.seed` and start the API with `uvicorn app.main:app --reload --port 8000`.
-3. **Frontend (`frontend/`):**
-   * Run `npm install`, configure `frontend/.env` (`VITE_API_BASE`, `VITE_MOCK_API=false`, `VITE_SIM_KEY`, and Supabase keys), and start with `npm run dev`.
-
-### Option 2: Frontend-Only Mock Mode (No Backend Required)
-
-Set `VITE_MOCK_API=true` in `frontend/.env` and run `npm run dev` to explore the app using the in-browser mock engine and pre-seeded demo links (`/c/demo-flow`, `/c/demo-delay`, `/c/demo-held`).
