@@ -63,6 +63,13 @@ A mobile-friendly web page opened from a private magic link (no app download or 
 
 ## Quick Start
 
+### Demo Advisor Login (For Evaluators)
+
+To test the **Service Advisor Console** (`/advisor`) on the live deployment without creating a new account, sign in with the demo advisor credentials:
+
+* **Email:** `hardeeparekh36@gmail.com`
+* **Password:** `abc123`
+
 ### Option 1: Full Stack (Backend + Frontend + Postgres or Supabase)
 
 1. **Database:** Run `docker compose up -d db` for local Postgres, or apply all migrations in `supabase/migrations/` (`0001_init.sql`, `0002_customer_email_vehicle_number.sql`, `0002_payments.sql`) in your Supabase SQL Editor.
