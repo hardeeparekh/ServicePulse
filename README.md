@@ -11,6 +11,10 @@ When someone drops their car off at a dealership for maintenance or repairs, the
   * **Service Advisor Console:** https://service-pulse-tau.vercel.app/advisor
 * **Backend API (Railway):** https://blissful-stillness-production-00ab8d48.up.railway.app/healthz
 
+## Demo Video
+
+* [Demo Video](docs/demo-video.mp4)
+
 ## How the Project Works (The 3 Roles)
 
 Think of ServicePulse like a live order tracker for a car repair shop, built around three screens and roles:
