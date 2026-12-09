@@ -13,7 +13,7 @@ When someone drops their car off at a dealership for maintenance or repairs, the
 
 ## Demo Video
 
-* [Demo Video](docs/demo-video.mp4)
+https://github.com/user-attachments/assets/90516cf9-2ddb-46b0-8766-ac76d66c5f3d
 
 ## How the Project Works (The 3 Roles)
 
