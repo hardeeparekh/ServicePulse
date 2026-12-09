@@ -13,7 +13,7 @@ import { RoCustomerCard } from './RoCustomerCard'
 import { ShopFloor } from './ShopFloor'
 import { SimRoList } from './SimRoList'
 
-const POLL_MS = 3000
+const POLL_MS = 8000
 
 export default function SimPage() {
   const { t } = useTranslation()

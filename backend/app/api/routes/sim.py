@@ -10,6 +10,7 @@ import asyncio
 import logging
 import random
 import uuid
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
@@ -86,22 +87,27 @@ async def catalog(session: AsyncSession = Depends(get_session)) -> dict:
 
     specs = load_specs()
     menu = estimate_service.menu()["items"]
-    customers = []
-    for c in await session.scalars(select(Customer).order_by(Customer.first_name)):
-        vehicles = list(await session.scalars(select(Vehicle).where(Vehicle.customer_id == c.id)))
-        customers.append(
-            {
-                "id": str(c.id),
-                "dealership_id": str(c.dealership_id),
-                "first_name": c.first_name,
-                "email": c.email,
-                "phone_e164": c.phone_e164,
-                "language": c.language,
-                "vehicles": [
-                    {"id": str(x.id), "label": x.label, "vehicle_number": x.vehicle_number} for x in vehicles
-                ],
-            }
-        )
+    customer_rows = list(await session.scalars(select(Customer).order_by(Customer.first_name)))
+    vehicles_by_customer: dict[uuid.UUID, list[Vehicle]] = defaultdict(list)
+    if customer_rows:
+        for v in await session.scalars(select(Vehicle)):
+            vehicles_by_customer[v.customer_id].append(v)
+
+    customers = [
+        {
+            "id": str(c.id),
+            "dealership_id": str(c.dealership_id),
+            "first_name": c.first_name,
+            "email": c.email,
+            "phone_e164": c.phone_e164,
+            "language": c.language,
+            "vehicles": [
+                {"id": str(x.id), "label": x.label, "vehicle_number": x.vehicle_number}
+                for x in vehicles_by_customer[c.id]
+            ],
+        }
+        for c in customer_rows
+    ]
     advisors = [
         {"id": str(a.id), "display_name": a.display_name, "dealership_id": str(a.dealership_id)}
         for a in await session.scalars(select(Advisor))
@@ -265,19 +271,35 @@ async def create_ro(
 
 @router.get("/ros")
 async def active_ros(session: AsyncSession = Depends(get_session)) -> list[dict]:
-    rows = await session.scalars(
-        select(RepairOrder).where(RepairOrder.stage.not_in(["closed"])).order_by(RepairOrder.opened_at.desc()).limit(50)
+    rows = list(
+        await session.scalars(
+            select(RepairOrder)
+            .where(RepairOrder.stage.not_in(["closed"]))
+            .order_by(RepairOrder.opened_at.desc())
+            .limit(50)
+        )
     )
+    if not rows:
+        return []
+
+    ro_ids = [r.id for r in rows]
+    opened_by_ro: dict[uuid.UUID, dict] = {}
+    for ev in await session.scalars(
+        select(RoEvent).where(RoEvent.ro_id.in_(ro_ids), RoEvent.event_type == "ro_opened")
+    ):
+        opened_by_ro.setdefault(ev.ro_id, ev.payload)
+
+    booked_by_ro: dict[uuid.UUID, list[str]] = defaultdict(list)
+    for ro_id, desc in await session.execute(
+        select(EstimateLine.ro_id, EstimateLine.description)
+        .where(EstimateLine.ro_id.in_(ro_ids), EstimateLine.is_asr.is_(False))
+        .order_by(EstimateLine.created_at)
+    ):
+        booked_by_ro[ro_id].append(desc)
+
     out = []
     for r in rows:
-        opened = await session.scalar(select(RoEvent).where(RoEvent.ro_id == r.id, RoEvent.event_type == "ro_opened"))
-        booked_work = list(
-            await session.scalars(
-                select(EstimateLine.description)
-                .where(EstimateLine.ro_id == r.id, EstimateLine.is_asr.is_(False))
-                .order_by(EstimateLine.created_at)
-            )
-        )
+        opened_payload = opened_by_ro.get(r.id)
         full_name = f"{r.customer.first_name} {r.customer.last_name}".strip() if r.customer.last_name else r.customer.first_name
         out.append(
             {
@@ -293,8 +315,8 @@ async def active_ros(session: AsyncSession = Depends(get_session)) -> list[dict]
                 "vehicle_number": r.vehicle.vehicle_number,
                 "advisor_name": r.advisor.display_name if r.advisor else None,
                 "promise_at": r.promise_at.isoformat(),
-                "booked_work": booked_work,
-                "customer_link": opened.payload.get("customer_link") if opened else None,
+                "booked_work": booked_by_ro[r.id],
+                "customer_link": opened_payload.get("customer_link") if opened_payload else None,
             }
         )
     return out
