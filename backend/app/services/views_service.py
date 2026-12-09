@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
@@ -310,42 +311,67 @@ async def queue(
             )
         )
     )
-    items: list[v.QueueItem] = []
-    for ro in ros:
-        pending = await session.scalar(
-            select(func.count())
-            .select_from(CustomerMessage)
-            .where(CustomerMessage.ro_id == ro.id, CustomerMessage.status.in_(["draft", "held"]))
-        )
-        held = await session.scalar(
-            select(func.count())
-            .select_from(CustomerMessage)
-            .where(CustomerMessage.ro_id == ro.id, CustomerMessage.status == "held")
-        )
-        open_q = await session.scalar(
-            select(func.count())
-            .select_from(CustomerQuestion)
+    if not ros:
+        return []
+
+    ro_ids = [ro.id for ro in ros]
+    pending_counts: dict[uuid.UUID, int] = defaultdict(int)
+    held_counts: dict[uuid.UUID, int] = defaultdict(int)
+    for ro_id, msg_status, cnt in await session.execute(
+        select(CustomerMessage.ro_id, CustomerMessage.status, func.count())
+        .where(CustomerMessage.ro_id.in_(ro_ids), CustomerMessage.status.in_(["draft", "held"]))
+        .group_by(CustomerMessage.ro_id, CustomerMessage.status)
+    ):
+        count = int(cnt or 0)
+        pending_counts[ro_id] += count
+        if msg_status == "held":
+            held_counts[ro_id] += count
+
+    open_q_counts: dict[uuid.UUID, int] = {
+        ro_id: int(cnt or 0)
+        for ro_id, cnt in await session.execute(
+            select(CustomerQuestion.ro_id, func.count())
             .where(
-                CustomerQuestion.ro_id == ro.id,
+                CustomerQuestion.ro_id.in_(ro_ids),
                 CustomerQuestion.handoff.is_(True),
                 CustomerQuestion.answered_at.is_(None),
             )
+            .group_by(CustomerQuestion.ro_id)
         )
-        mismatches = await session.scalar(
-            select(func.count())
-            .select_from(InspectionFinding)
-            .where(InspectionFinding.ro_id == ro.id, InspectionFinding.spec_check == SpecResult.MISMATCH.value)
+    }
+    mismatch_counts: dict[uuid.UUID, int] = {
+        ro_id: int(cnt or 0)
+        for ro_id, cnt in await session.execute(
+            select(InspectionFinding.ro_id, func.count())
+            .where(
+                InspectionFinding.ro_id.in_(ro_ids),
+                InspectionFinding.spec_check == SpecResult.MISMATCH.value,
+            )
+            .group_by(InspectionFinding.ro_id)
         )
-        oldest_sent = await session.scalar(
-            select(func.min(CustomerMessage.sent_at))
+    }
+    oldest_sent_by_ro: dict[uuid.UUID, datetime | None] = {
+        ro_id: min_sent
+        for ro_id, min_sent in await session.execute(
+            select(CustomerMessage.ro_id, func.min(CustomerMessage.sent_at))
             .join(EstimateLine, EstimateLine.id == CustomerMessage.estimate_line_id)
             .where(
-                CustomerMessage.ro_id == ro.id,
+                CustomerMessage.ro_id.in_(ro_ids),
                 CustomerMessage.kind == "estimate",
                 CustomerMessage.status == "sent",
                 EstimateLine.status == "sent",
             )
+            .group_by(CustomerMessage.ro_id)
         )
+    }
+
+    items: list[v.QueueItem] = []
+    for ro in ros:
+        pending = pending_counts[ro.id]
+        held = held_counts[ro.id]
+        open_q = open_q_counts.get(ro.id, 0)
+        mismatches = mismatch_counts.get(ro.id, 0)
+        oldest_sent = oldest_sent_by_ro.get(ro.id)
         waiting = int((now - oldest_sent).total_seconds() // 60) if oldest_sent else None
 
         attention: list[str] = []
