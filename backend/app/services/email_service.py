@@ -1,4 +1,4 @@
-"""Send plain transactional email over SMTP (STARTTLS on 587, SSL on 465)."""
+"""Send transactional email via HTTPS webhook (e.g. Google Apps Script) or SMTP."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 from html import escape
+
+import httpx
 
 from app.core.config import get_settings
 
@@ -24,7 +26,7 @@ def tracking_link_message(
     s = get_settings()
     msg = EmailMessage()
     msg["Subject"] = f"Track your {vehicle} service live ({ro_number})"
-    msg["From"] = f"{dealership} via ServicePulse <{s.email_from or s.smtp_user}>"
+    msg["From"] = f"{dealership} via ServicePulse <{s.email_from or s.smtp_user or 'noreply@servicepulse.app'}>"
     msg["To"] = to
     msg.set_content(
         f"Hi {first_name},\n\n"
@@ -68,8 +70,41 @@ def _send_sync(msg: EmailMessage) -> None:
             smtp.send_message(msg)
 
 
+def _extract_bodies(msg: EmailMessage) -> tuple[str, str]:
+    plain_part = msg.get_body(preferencelist=("plain",))
+    html_part = msg.get_body(preferencelist=("html",))
+    text_body = str(plain_part.get_content()) if plain_part is not None else ""
+    html_body = str(html_part.get_content()) if html_part is not None else ""
+    return text_body, html_body
+
+
+async def _send_via_webhook(url: str, msg: EmailMessage) -> None:
+    text_body, html_body = _extract_bodies(msg)
+    payload = {
+        "to": msg["To"],
+        "subject": msg["Subject"],
+        "text": text_body,
+        "html": html_body,
+    }
+    async with httpx.AsyncClient(follow_redirects=True, timeout=20.0) as client:
+        resp = await client.post(url, json=payload)
+        resp.raise_for_status()
+        try:
+            data = resp.json()
+        except ValueError as e:
+            raise RuntimeError("Email webhook did not return JSON (check Apps Script access is set to Anyone)") from e
+        if not isinstance(data, dict) or not data.get("ok"):
+            raise RuntimeError(f"Email webhook rejected request: {data}")
+
+
 async def send(msg: EmailMessage) -> None:
-    if not get_settings().email_configured:
-        raise EmailNotConfigured("Email is not set up: add SMTP_HOST, SMTP_USER and SMTP_PASSWORD to the backend .env")
-    await asyncio.to_thread(_send_sync, msg)
+    s = get_settings()
+    if not s.email_configured:
+        raise EmailNotConfigured(
+            "Email is not set up: add EMAIL_WEBHOOK_URL or SMTP_HOST, SMTP_USER and SMTP_PASSWORD to the backend .env"
+        )
+    if s.email_webhook_url:
+        await _send_via_webhook(s.email_webhook_url, msg)
+    else:
+        await asyncio.to_thread(_send_sync, msg)
     log.info("email sent to %s: %s", msg["To"], msg["Subject"])

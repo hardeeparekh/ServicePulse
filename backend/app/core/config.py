@@ -53,12 +53,15 @@ class Settings(BaseSettings):
     razorpay_key_secret: str | None = None
     usd_to_inr_rate: int = Field(default=85, ge=1, description="Conversion from USD cents to INR paise")
 
-    # Email (SMTP, e.g. Gmail with an app password). Used to send the tracking link.
+    # Email (SMTP, e.g. Gmail with an app password, or HTTPS webhook). Used to send the tracking link.
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None
     smtp_password: str | None = None
     email_from: str | None = Field(default=None, description="From address; defaults to smtp_user")
+    email_webhook_url: str | None = Field(
+        default=None, description="Optional HTTPS webhook (e.g. Google Apps Script) to send email without SMTP"
+    )
 
     # Links
     public_base_url: str = Field(default="http://localhost:5173", description="Frontend origin for magic links")
@@ -90,9 +93,17 @@ class Settings(BaseSettings):
             return []
         return [item.strip().rstrip("/") for item in items if item.strip()]
 
+    @field_validator("email_webhook_url", mode="after")
+    @classmethod
+    def _normalize_email_webhook_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        return cleaned or None
+
     @property
     def email_configured(self) -> bool:
-        return bool(self.smtp_host and self.smtp_user and self.smtp_password)
+        return bool(self.email_webhook_url or (self.smtp_host and self.smtp_user and self.smtp_password))
 
     @property
     def supabase_configured(self) -> bool:
