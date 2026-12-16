@@ -164,6 +164,7 @@
     "overnight": "Leave it overnight"
   },
   "decision": {
+    "media": "Photos & videos from the workshop",
     "title": "Needs your decision",
     "specBadge": "Checked against factory specs",
     "reading": "Measured {{reading}} {{unit}}, factory limit {{limit}} {{unit}}",
@@ -274,7 +275,36 @@
     "completed": "Completed"
   },
   "specCheck": { "pass": "Matches spec", "mismatch": "Mismatch", "no_spec": "No spec" },
+  "gallery": {
+    "viewAll": "View all ({{count}})",
+    "close": "Close",
+    "open": "Open full size"
+  },
+  "media": {
+    "cancel": "Cancel",
+    "approve": "Approve",
+    "decline": "Decline",
+    "approved": "You approved this",
+    "declined": "You declined this",
+    "change": "Change",
+    "waiting": "{{count}} waiting for your approval",
+    "declineNote": "Reason (optional)",
+    "title": "Photos & videos from the workshop",
+    "subtitle": "See the parts we checked or replaced on your vehicle.",
+    "open": "Open full size"
+  },
   "advisor": {
+    "mediaCustomerApproved": "Customer approved",
+    "mediaCustomerDeclined": "Customer declined",
+    "mediaCustomerWaiting": "Waiting for customer",
+    "media": "Part photos & videos",
+    "mediaHint": "What the shop floor captured: old parts, new parts or damage. The customer sees an item only after you share it (one linked to an estimate line also waits for that line to be sent).",
+    "mediaShare": "Share with customer",
+    "mediaShared": "Shared",
+    "mediaPending": "Not shared yet",
+    "mediaDelete": "Delete",
+    "mediaHidden": "Shows once the line is sent",
+    "noMedia": "Nothing from the shop floor yet.",
     "title": "Advisor",
     "devBanner": "Dev mode: no sign-in, API called without a token.",
     "signIn": "Advisor sign in",
@@ -367,6 +397,24 @@
     "unpaid": "Pending"
   },
   "sim": {
+    "media": {
+      "customerApproved": "Customer approved",
+      "customerDeclined": "Customer declined",
+      "customerWaiting": "Waiting for customer",
+      "title": "Part photos & videos",
+      "hint": "Capture the old part, the new part or the damage found. The advisor reviews each one and shares it with the customer. Photos up to 10 MB, videos up to 50 MB.",
+      "file": "Photo or video",
+      "caption": "Caption (optional)",
+      "captionPlaceholder": "e.g. Old brake pads, 2 mm left",
+      "line": "Repair it belongs to",
+      "noLine": "None",
+      "upload": "Upload",
+      "uploading": "Uploading…",
+      "delete": "Delete",
+      "shared": "Shared by advisor",
+      "pending": "Waiting for advisor",
+      "empty": "Nothing uploaded yet."
+    },
     "title": "Dealer simulator",
     "subtitle": "Create repair orders and play shop-floor events to see the advisor and customer pages update live.",
     "floor": { "title": "Live shop floor" },

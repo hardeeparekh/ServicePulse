@@ -11,6 +11,17 @@ export type PickupChoice = 'new_slot'|'shuttle'|'loaner'|'overnight'
 
 export interface TimelineStep { step: CustomerStep; reached_at: string | null; current: boolean }
 
+export interface MediaView {
+  id: string; kind: 'photo' | 'video'; content_type: string; url: string | null
+  caption: string | null; estimate_line_id: string | null; shared: boolean; created_at: string
+  customer_decision?: 'approved' | 'declined' | null; customer_note?: string | null; customer_decided_at?: string | null
+}
+
+export interface SimMedia {
+  media: MediaView[]
+  lines: { id: string; description: string }[]
+}
+
 export interface EstimateLineView {
   id: string; op_code: string; description: string; severity: Severity; urgency: Urgency | null
   total_cents: number; parts_cents: number; labor_cents: number; tax_cents: number
@@ -71,6 +82,7 @@ export interface CustomerRoView {
   wrapup: WrapupView | null
   pay_url: string | null
   payment?: PaymentView | null
+  media?: MediaView[]
 }
 
 export type CustomerDecision = 'approved' | 'deferred' | 'ask_advisor'

@@ -10,6 +10,7 @@ import { CreateRoForm } from './CreateRoForm'
 import { EventPanel } from './EventPanel'
 import { ReplayForm } from './ReplayForm'
 import { RoCustomerCard } from './RoCustomerCard'
+import { MediaUploadPanel } from './MediaUploadPanel'
 import { ShopFloor } from './ShopFloor'
 import { SimRoList } from './SimRoList'
 
@@ -73,8 +74,9 @@ export default function SimPage() {
                 </Panel>
                 {selected && <EventPanel ro={selected} catalog={cat} />}
               </div>
-              <div className="lg:sticky lg:top-[5.5rem] lg:self-start">
+              <div className="space-y-6 lg:sticky lg:top-[5.5rem] lg:self-start">
                 <RoCustomerCard ro={selected} />
+                {selected && <MediaUploadPanel key={selected.ro_id} ro={selected} />}
               </div>
             </div>
           </div>

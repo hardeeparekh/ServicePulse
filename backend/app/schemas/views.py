@@ -143,6 +143,20 @@ class PaymentOrderResponse(BaseModel):
     description: str
 
 
+class MediaView(BaseModel):
+    id: UUID
+    kind: Literal["photo", "video"]
+    content_type: str
+    url: str | None
+    caption: str | None
+    estimate_line_id: UUID | None
+    shared: bool = False
+    customer_decision: Literal["approved", "declined"] | None = None
+    customer_note: str | None = None
+    customer_decided_at: datetime | None = None
+    created_at: datetime
+
+
 class CustomerRoView(BaseModel):
     ro_id: UUID
     ro_number: str
@@ -162,6 +176,7 @@ class CustomerRoView(BaseModel):
     wrapup: WrapupView | None
     pay_url: str | None
     payment: PaymentView | None = None
+    media: list[MediaView] = Field(default_factory=list)
 
 
 class FindingView(BaseModel):

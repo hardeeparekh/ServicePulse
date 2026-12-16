@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import deps
@@ -11,7 +11,7 @@ from app.core.security import customer_ro
 from app.models import RepairOrder
 from app.schemas import requests as rq
 from app.schemas import views as v
-from app.services import customer_actions, payment_service, realtime, views_service
+from app.services import customer_actions, media_service, payment_service, realtime, views_service
 from app.services.events_service import Deps
 
 router = APIRouter(prefix="/c", tags=["customer"])
@@ -120,4 +120,22 @@ async def verify_payment(
 ) -> v.CustomerRoView:
     await payment_service.verify_payment(session, ro, body)
     await _notify(d, ro, "payment")
+    return await views_service.customer_view(session, ro)
+
+
+@router.post("/{token}/media/{media_id}/decision", response_model=v.CustomerRoView)
+async def decide_media(
+    media_id: uuid.UUID,
+    body: rq.MediaDecisionRequest,
+    ro: RepairOrder = Depends(customer_ro),
+    session: AsyncSession = Depends(get_session),
+    d: Deps = Depends(deps),
+) -> v.CustomerRoView:
+    """Approve or decline a photo / video of a part that the advisor shared."""
+    view = await views_service.customer_view(session, ro)
+    if media_id not in {m.id for m in view.media}:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown photo or video")
+    item = await media_service.get(session, ro.id, media_id)
+    await media_service.customer_decide(session, ro, item, body.decision, body.note)
+    await _notify(d, ro, "decision")
     return await views_service.customer_view(session, ro)

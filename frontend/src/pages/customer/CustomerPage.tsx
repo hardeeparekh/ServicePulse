@@ -14,6 +14,7 @@ import { DecisionCard } from './DecisionCard'
 import { EtdCard } from './EtdCard'
 import { ReadyCard } from './ReadyCard'
 import { Receipt } from './Receipt'
+import { MediaCard } from './MediaCard'
 import {
   BuildingIcon, CalendarIcon, Car, ChatIcon, ClockIcon, FlagIcon, HashIcon, HelpIcon, HomeIcon, InfoIcon,
   JourneyCard, Panel, PhoneIcon, ServiceBuilding, ServiceTimeline, UserIcon,
@@ -235,11 +236,12 @@ function CustomerView({ view, token }: { view: CustomerRoView; token: string }) 
               <section aria-label={t('decision.title')} className="space-y-3">
                 <h2 className="text-base font-semibold text-ink">{t('decision.title')}</h2>
                 {undecided.map((line) => (
-                  <DecisionCard key={line.id} line={line} token={token} />
+                  <DecisionCard key={line.id} line={line} token={token} media={(view.media ?? []).filter((m) => m.estimate_line_id === line.id)} />
                 ))}
               </section>
             )}
             <ServiceTimeline steps={view.timeline} stage={view.stage} />
+            <MediaCard view={view} token={token} />
             <Receipt lines={decided} />
             {view.wrapup && <WrapupCard wrapup={view.wrapup} token={token} view={view} />}
           </div>

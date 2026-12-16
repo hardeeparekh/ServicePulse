@@ -383,6 +383,25 @@ class Payment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now)
 
 
+class PartMedia(Base):
+    __tablename__ = "part_media"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), **_uuid_pk)
+    ro_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("repair_orders.id", ondelete="CASCADE"))
+    estimate_line_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("estimate_lines.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(Text)
+    caption: Mapped[str | None] = mapped_column(Text)
+    content_type: Mapped[str] = mapped_column(Text)
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    storage_path: Mapped[str] = mapped_column(Text, unique=True)
+    shared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    shared_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("advisors.id"))
+    customer_decision: Mapped[str | None] = mapped_column(Text)
+    customer_note: Mapped[str | None] = mapped_column(Text)
+    customer_decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now)
+
+
 __all__ = [
     "Advisor",
     "AuditLog",
@@ -397,6 +416,7 @@ __all__ = [
     "EstimateLine",
     "InspectionFinding",
     "OpCodeHistory",
+    "PartMedia",
     "Payment",
     "PickupChoice",
     "Rating",

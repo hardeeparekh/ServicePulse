@@ -12,8 +12,9 @@ import random
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,7 +23,8 @@ from app.core.db import get_session, session_factory
 from app.core.security import require_sim_key
 from app.models import Advisor, Customer, CustomerMessage, Dealership, EstimateLine, RepairOrder, RoEvent, Vehicle
 from app.schemas import requests as rq
-from app.services import audit, email_service, estimate_service, events_service
+from app.schemas import views as v
+from app.services import audit, email_service, estimate_service, events_service, media_service, realtime
 from app.services.events_service import Deps
 
 log = logging.getLogger(__name__)
@@ -475,3 +477,56 @@ async def replay_day(
         ro_ids.append(str(opened.ro.id))
         tasks.add_task(_run_visit, d, opened.ro.id, body.speed, with_parts_hold=(i == 1))
     return {"started": True, "ro_ids": ro_ids}
+
+
+# ---------------------------------------------------------------------------
+# Part photos and videos from the shop floor (the advisor shares them with the customer)
+# ---------------------------------------------------------------------------
+
+
+async def _sim_ro(session: AsyncSession, ro_id: uuid.UUID) -> RepairOrder:
+    ro = await session.get(RepairOrder, ro_id)
+    if ro is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "repair order not found")
+    return ro
+
+
+@router.get("/ros/{ro_id}/media")
+async def list_media(ro_id: uuid.UUID, session: AsyncSession = Depends(get_session)) -> dict:
+    """Photos/videos on the RO plus its estimate lines (to link an upload to a repair)."""
+    ro = await _sim_ro(session, ro_id)
+    lines = await session.scalars(
+        select(EstimateLine).where(EstimateLine.ro_id == ro.id).order_by(EstimateLine.created_at)
+    )
+    items = await media_service.views(await media_service.list_for(session, ro.id))
+    return {
+        "media": [m.model_dump(mode="json") for m in items],
+        "lines": [{"id": str(ln.id), "description": ln.description} for ln in lines],
+    }
+
+
+@router.post("/ros/{ro_id}/media", response_model=v.MediaView)
+async def upload_media(
+    ro_id: uuid.UUID,
+    file: Annotated[UploadFile, File()],
+    caption: Annotated[str | None, Form()] = None,
+    estimate_line_id: Annotated[uuid.UUID | None, Form()] = None,
+    session: AsyncSession = Depends(get_session),
+    d: Deps = Depends(deps),
+) -> v.MediaView:
+    ro = await _sim_ro(session, ro_id)
+    item = await media_service.add(session, ro, file, caption=caption, estimate_line_id=estimate_line_id)
+    await realtime.ro_updated(d.http, str(ro.id), str(ro.dealership_id), "media")
+    return (await media_service.views([item]))[0]
+
+
+@router.delete("/ros/{ro_id}/media/{media_id}", status_code=204)
+async def delete_media(
+    ro_id: uuid.UUID, media_id: uuid.UUID, session: AsyncSession = Depends(get_session), d: Deps = Depends(deps)
+) -> None:
+    ro = await _sim_ro(session, ro_id)
+    item = await media_service.get(session, ro.id, media_id)
+    if item.shared_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "the advisor already shared this with the customer")
+    await media_service.delete(session, ro, media_id, actor_type="technician")
+    await realtime.ro_updated(d.http, str(ro.id), str(ro.dealership_id), "media")
