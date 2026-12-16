@@ -1,7 +1,9 @@
 -- Photos and videos of parts (old part removed, new part fitted, damage found).
--- The shop floor (dealer / technician) uploads them; the customer sees one only
--- after the advisor shares it (shared_at). Files live in the private Storage
--- bucket `part-media`; the API hands out short-lived signed URLs.
+-- Flow: the shop floor (dealer / technician) uploads -> the advisor approves and
+-- shares it (shared_at) -> the customer approves or declines it
+-- (customer_decision). Files live in the private Storage bucket `part-media`;
+-- the API hands out short-lived signed URLs.
+-- Safe to run more than once: it only creates what does not exist yet.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -24,6 +26,19 @@ create table if not exists part_media (
   created_at       timestamptz not null default now()
 );
 create index if not exists part_media_ro_idx on part_media (ro_id, created_at);
+
+-- Customer approval of each shared photo / video
+alter table part_media add column if not exists customer_decision   text;
+alter table part_media add column if not exists customer_note       text;
+alter table part_media add column if not exists customer_decided_at timestamptz;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'part_media_customer_decision_check') then
+    alter table part_media add constraint part_media_customer_decision_check
+      check (customer_decision in ('approved', 'declined'));
+  end if;
+end
+$$;
 
 alter table part_media enable row level security;
 

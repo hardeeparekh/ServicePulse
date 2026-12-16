@@ -14,6 +14,7 @@ export interface TimelineStep { step: CustomerStep; reached_at: string | null; c
 export interface MediaView {
   id: string; kind: 'photo' | 'video'; content_type: string; url: string | null
   caption: string | null; estimate_line_id: string | null; shared: boolean; created_at: string
+  customer_decision?: 'approved' | 'declined' | null; customer_note?: string | null; customer_decided_at?: string | null
 }
 
 export interface SimMedia {

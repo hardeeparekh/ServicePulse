@@ -4,7 +4,7 @@ import { advisorApi } from '../../api/endpoints'
 import type { AdvisorRoView } from '../../api/types'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
-import { MediaThumb } from '../../components/MediaThumb'
+import { MediaGallery } from '../../components/MediaGallery'
 import { ErrorMessage } from '../../components/QueryState'
 import { useAdvisorRefresh } from './useAdvisorRefresh'
 
@@ -28,33 +28,43 @@ export function MediaPanel({ ro }: { ro: AdvisorRoView }) {
       <p className="text-xs text-muted">{t('advisor.mediaHint')}</p>
       {share.error && <ErrorMessage error={share.error} />}
       {remove.error && <ErrorMessage error={remove.error} />}
-      {items.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">{t('advisor.noMedia')}</p>
-      ) : (
-        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {items.map((m) => {
-            const line = m.estimate_line_id ? lineById.get(m.estimate_line_id) : undefined
-            const waitingForLine = m.shared && line !== undefined && !CUSTOMER_VISIBLE.includes(line.status)
-            return (
-              <li key={m.id} className="space-y-1">
-                <MediaThumb item={m} alt={m.caption ?? ''} />
-                {m.caption && <p className="text-xs font-medium text-ink">{m.caption}</p>}
-                {line && <p className="text-xs text-muted">{line.description}</p>}
-                <p className={`text-xs font-semibold ${m.shared ? 'text-ok-fg' : 'text-warn-fg'}`}>
-                  {m.shared ? t('advisor.mediaShared') : t('advisor.mediaPending')}
-                </p>
-                {waitingForLine && <p className="text-xs text-muted">{t('advisor.mediaHidden')}</p>}
-                <div className="flex flex-wrap gap-1">
-                  {!m.shared && (
-                    <Button size="sm" disabled={share.isPending} onClick={() => share.mutate(m.id)}>{t('advisor.mediaShare')}</Button>
+      <div className="mt-3">
+        {items.length === 0 ? (
+          <p className="text-sm text-muted">{t('advisor.noMedia')}</p>
+        ) : (
+          <MediaGallery
+            items={items}
+            title={t('advisor.media')}
+            preview={4}
+            details={(m) => {
+              const line = m.estimate_line_id ? lineById.get(m.estimate_line_id) : undefined
+              const waitingForLine = m.shared && line !== undefined && !CUSTOMER_VISIBLE.includes(line.status)
+              return (
+                <>
+                  {m.caption && <p className="text-sm font-medium text-ink">{m.caption}</p>}
+                  {line && <p className="text-xs text-muted">{line.description}</p>}
+                  <p className={`text-xs font-semibold ${m.shared ? 'text-ok-fg' : 'text-warn-fg'}`}>
+                    {m.shared ? t('advisor.mediaShared') : t('advisor.mediaPending')}
+                  </p>
+                  {waitingForLine && <p className="text-xs text-muted">{t('advisor.mediaHidden')}</p>}
+                  {m.shared && (
+                    <p className={`text-xs font-semibold ${m.customer_decision === 'approved' ? 'text-ok-fg' : m.customer_decision === 'declined' ? 'text-danger-fg' : 'text-muted'}`}>
+                      {m.customer_decision === 'approved' ? t('advisor.mediaCustomerApproved') : m.customer_decision === 'declined' ? t('advisor.mediaCustomerDeclined') : t('advisor.mediaCustomerWaiting')}
+                      {m.customer_note ? `: ${m.customer_note}` : ''}
+                    </p>
                   )}
-                  <Button variant="ghost" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(m.id)}>{t('advisor.mediaDelete')}</Button>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                  <div className="flex flex-wrap gap-1">
+                    {!m.shared && (
+                      <Button size="sm" disabled={share.isPending} onClick={() => share.mutate(m.id)}>{t('advisor.mediaShare')}</Button>
+                    )}
+                    <Button variant="ghost" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(m.id)}>{t('advisor.mediaDelete')}</Button>
+                  </div>
+                </>
+              )
+            }}
+          />
+        )}
+      </div>
     </Card>
   )
 }

@@ -12,6 +12,8 @@ export const customerApi = {
   get: (token: string) => request<CustomerRoView>('GET', `/c/${enc(token)}`),
   decide: (token: string, lineId: string, body: DecisionBody) =>
     request<CustomerRoView>('POST', `/c/${enc(token)}/lines/${enc(lineId)}/decision`, { body }),
+  decideMedia: (token: string, mediaId: string, decision: 'approved' | 'declined', note?: string) =>
+    request<CustomerRoView>('POST', `/c/${enc(token)}/media/${enc(mediaId)}/decision`, { body: { decision, note } }),
   ask: (token: string, question: string) =>
     request<QuestionResult>('POST', `/c/${enc(token)}/questions`, { body: { question } }),
   /** Permanently deletes the question and its answers. */

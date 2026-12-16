@@ -2,15 +2,18 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { customerApi } from '../../api/endpoints'
-import type { CustomerDecision, EstimateLineView } from '../../api/types'
+import type { CustomerDecision, EstimateLineView, MediaView } from '../../api/types'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { MediaGallery } from '../../components/MediaGallery'
 import { ErrorMessage } from '../../components/QueryState'
 import { SeverityChip } from '../../components/SeverityChip'
 import { formatCents, formatTime, unitLabel } from '../../lib/format'
+import { MediaApproval } from './MediaApproval'
 import { useCustomerCache } from './useCustomerCache'
+import { WaitingNote } from './WaitingNote'
 
-export function DecisionCard({ line, token }: { line: EstimateLineView; token: string }) {
+export function DecisionCard({ line, token, media = [] }: { line: EstimateLineView; token: string; media?: MediaView[] }) {
   const { t, i18n } = useTranslation()
   const setView = useCustomerCache(token)
   const [asking, setAsking] = useState(false)
@@ -39,6 +42,15 @@ export function DecisionCard({ line, token }: { line: EstimateLineView; token: s
         <p className="mt-2 inline-block rounded-full bg-brand-500/10 px-3 py-1 text-xs font-medium text-brand-700">{t('decision.specBadge')}</p>
       )}
       {line.explanation && <p className="mt-3 text-sm text-ink-secondary">{line.explanation}</p>}
+      {media.length > 0 && (
+        <div className="mt-3">
+          <p className="text-xs font-medium text-muted">{t('decision.media')}</p>
+          <WaitingNote items={media} />
+          <div className="mt-1">
+            <MediaGallery items={media} title={line.description} details={(m) => <MediaApproval item={m} token={token} />} />
+          </div>
+        </div>
+      )}
       {checked && (
         <p className="mt-2 text-sm font-medium text-ink">
           {t('decision.reading', { reading: line.reading, limit: line.spec_limit, unit })}
