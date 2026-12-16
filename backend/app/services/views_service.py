@@ -29,7 +29,7 @@ from app.models import (
     RoMilestone,
 )
 from app.schemas import views as v
-from app.services import payment_service
+from app.services import media_service, payment_service
 
 CUSTOMER_VISIBLE_LINE_STATUSES = ("sent", "approved", "deferred", "declined", "completed")
 PICKUP_OPTIONS: list[str] = ["new_slot", "shuttle", "loaner", "overnight"]
@@ -161,6 +161,19 @@ async def _wrapup(session: AsyncSession, ro: RepairOrder, lines: list[EstimateLi
     )
 
 
+async def _media(session: AsyncSession, ro: RepairOrder, visible_line_ids: set | None) -> list[v.MediaView]:
+    """All photos/videos for the advisor (visible_line_ids None). For the customer: shared items only, and an
+    item tied to an estimate line only once that line is visible to them."""
+    rows = await media_service.list_for(session, ro.id)
+    if visible_line_ids is not None:
+        rows = [
+            m
+            for m in rows
+            if m.shared_at is not None and (m.estimate_line_id is None or m.estimate_line_id in visible_line_ids)
+        ]
+    return await media_service.views(rows)
+
+
 async def customer_view(session: AsyncSession, ro: RepairOrder, *, now: datetime | None = None) -> v.CustomerRoView:
     now = now or datetime.now(UTC)
     lines, by_line, _ = await _lines_and_findings(session, ro)
@@ -199,6 +212,7 @@ async def customer_view(session: AsyncSession, ro: RepairOrder, *, now: datetime
         wrapup=await _wrapup(session, ro, lines),
         pay_url=f"{get_settings().public_base_url}/pay/{ro.id}" if ready else None,
         payment=await payment_service.build_payment_view(session, ro, lines),
+        media=await _media(session, ro, {line.id for line in lines if line.status in CUSTOMER_VISIBLE_LINE_STATUSES}),
     )
 
 
@@ -223,7 +237,8 @@ async def advisor_view(session: AsyncSession, ro: RepairOrder, *, now: datetime 
 
     audit_rows = list(audit_rows)
     return v.AdvisorRoView(
-        **{k: val for k, val in base.model_dump().items() if k != "customer"},
+        **{k: val for k, val in base.model_dump().items() if k not in ("customer", "media")},
+        media=await _media(session, ro, None),
         customer=v.CustomerPrivate(
             first_name=ro.customer.first_name,
             last_name=ro.customer.last_name,

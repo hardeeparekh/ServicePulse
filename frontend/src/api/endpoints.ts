@@ -1,9 +1,9 @@
-import { request } from './client'
+import { rawRequest, request } from './client'
 import type {
   AdvisorLineBody, AdvisorMe, AdvisorMessage, AdvisorRoView, CustomerRoView, CustomerStep, DecisionBody, DmsEvent, Etd,
   EtdOverrideBody, EstimateLineView, EventResult, Language, OkResult, OpenQuestion, Outbox, PaymentOrderResponse,
-  PaymentVerifyBody, PickupBody, QueueItem, QuestionResult, RatingBody, SimCatalog, SimReplayBody, SimReplayResult,
-  SimRoBody, SimRoResult, SimRoSummary,
+  PaymentVerifyBody, MediaView, PickupBody, QueueItem, QuestionResult, RatingBody, SimCatalog, SimReplayBody, SimReplayResult,
+  SimMedia, SimRoBody, SimRoResult, SimRoSummary,
 } from './types'
 
 const enc = encodeURIComponent
@@ -46,6 +46,10 @@ export const advisorApi = {
     request<EstimateLineView>('POST', `/advisor/ros/${enc(roId)}/lines`, { advisor: true, body }),
   setStage: (roId: string, step: CustomerStep) =>
     request<AdvisorRoView>('POST', `/advisor/ros/${enc(roId)}/stage`, { advisor: true, body: { step } }),
+  shareMedia: (roId: string, mediaId: string) =>
+    request<MediaView>('POST', `/advisor/ros/${enc(roId)}/media/${enc(mediaId)}/share`, { advisor: true }),
+  deleteMedia: (roId: string, mediaId: string) =>
+    request<void>('DELETE', `/advisor/ros/${enc(roId)}/media/${enc(mediaId)}`, { advisor: true }),
 }
 
 export const simApi = {
@@ -56,4 +60,13 @@ export const simApi = {
   ros: () => request<SimRoSummary[]>('GET', '/sim/ros'),
   emailLink: (roId: string) => request<{ sent_to: string }>('POST', `/sim/ros/${roId}/email-link`),
   event: (body: DmsEvent) => request<EventResult>('POST', '/events', { body }),
+  media: (roId: string) => request<SimMedia>('GET', `/sim/ros/${enc(roId)}/media`),
+  uploadMedia: async (roId: string, file: File, caption: string, lineId: string): Promise<MediaView> => {
+    const form = new FormData()
+    form.append('file', file)
+    if (caption) form.append('caption', caption)
+    if (lineId) form.append('estimate_line_id', lineId)
+    return (await rawRequest('POST', `/sim/ros/${enc(roId)}/media`, form)).json() as Promise<MediaView>
+  },
+  deleteMedia: (roId: string, mediaId: string) => request<void>('DELETE', `/sim/ros/${enc(roId)}/media/${enc(mediaId)}`),
 }

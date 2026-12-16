@@ -14,6 +14,7 @@ import { DecisionCard } from './DecisionCard'
 import { EtdCard } from './EtdCard'
 import { ReadyCard } from './ReadyCard'
 import { Receipt } from './Receipt'
+import { MediaCard } from './MediaCard'
 import {
   BuildingIcon, CalendarIcon, Car, ChatIcon, ClockIcon, FlagIcon, HashIcon, HelpIcon, HomeIcon, InfoIcon,
   JourneyCard, Panel, PhoneIcon, ServiceBuilding, ServiceTimeline, UserIcon,
@@ -240,6 +241,7 @@ function CustomerView({ view, token }: { view: CustomerRoView; token: string }) 
               </section>
             )}
             <ServiceTimeline steps={view.timeline} stage={view.stage} />
+            <MediaCard view={view} />
             <Receipt lines={decided} />
             {view.wrapup && <WrapupCard wrapup={view.wrapup} token={token} view={view} />}
           </div>

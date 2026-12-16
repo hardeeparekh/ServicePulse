@@ -9,6 +9,7 @@ import { useRoLive } from '../../lib/realtime'
 import { EtdPanel } from './EtdPanel'
 import { FindingsTable } from './FindingsTable'
 import { LinesTable } from './LinesTable'
+import { MediaPanel } from './MediaPanel'
 import { QuestionChat } from './QuestionChat'
 import { StagePanel } from './StagePanel'
 
@@ -64,6 +65,7 @@ function RoBody({ ro }: { ro: AdvisorRoView }) {
         <FindingsTable findings={ro.findings} />
       </div>
       <LinesTable lines={ro.all_lines} />
+      <MediaPanel ro={ro} />
       <QuestionChat ro={ro} />
     </div>
   )
