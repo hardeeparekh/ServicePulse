@@ -151,6 +151,9 @@ class MediaView(BaseModel):
     caption: str | None
     estimate_line_id: UUID | None
     shared: bool = False
+    customer_decision: Literal["approved", "declined"] | None = None
+    customer_note: str | None = None
+    customer_decided_at: datetime | None = None
     created_at: datetime
 
 

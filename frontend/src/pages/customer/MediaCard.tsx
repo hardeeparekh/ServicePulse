@@ -1,30 +1,32 @@
 import { useTranslation } from 'react-i18next'
 import type { CustomerRoView } from '../../api/types'
 import { Card } from '../../components/Card'
-import { MediaThumb } from '../../components/MediaThumb'
+import { MediaGallery } from '../../components/MediaGallery'
+import { MediaApproval } from './MediaApproval'
+import { WaitingNote } from './WaitingNote'
 
-/** Photos and videos of parts the advisor shared: old part, new part or damage found. */
-export function MediaCard({ view }: { view: CustomerRoView }) {
+/** Photos and videos of parts the advisor shared: old part, new part or damage found.
+ * Items for a repair still awaiting the customer's decision are shown inside that repair's decision card instead. */
+export function MediaCard({ view, token }: { view: CustomerRoView; token: string }) {
   const { t } = useTranslation()
-  const items = view.media ?? []
-  if (items.length === 0) return null
   const lineById = new Map(view.lines.map((l) => [l.id, l]))
+  const items = (view.media ?? []).filter((m) => !m.estimate_line_id || lineById.get(m.estimate_line_id)?.status !== 'sent')
+  if (items.length === 0) return null
 
   return (
     <Card title={t('media.title')}>
       <p className="text-sm text-ink-secondary">{t('media.subtitle')}</p>
-      <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {items.map((m) => {
-          const line = m.estimate_line_id ? lineById.get(m.estimate_line_id) : undefined
-          return (
-            <li key={m.id} className="space-y-1">
-              <MediaThumb item={m} alt={m.caption ?? line?.description ?? ''} openLabel={t('media.open')} />
-              {m.caption && <p className="text-sm font-medium text-ink">{m.caption}</p>}
-              {line && <p className="text-xs text-muted">{line.description}</p>}
-            </li>
-          )
-        })}
-      </ul>
+      <WaitingNote items={items} />
+      <div className="mt-3">
+        <MediaGallery
+          items={items}
+          title={t('media.title')}
+          details={(m) => {
+            const line = m.estimate_line_id ? lineById.get(m.estimate_line_id) : undefined
+            return <MediaApproval item={m} token={token} subtitle={line?.description} />
+          }}
+        />
+      </div>
     </Card>
   )
 }

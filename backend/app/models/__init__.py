@@ -396,6 +396,9 @@ class PartMedia(Base):
     storage_path: Mapped[str] = mapped_column(Text, unique=True)
     shared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     shared_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("advisors.id"))
+    customer_decision: Mapped[str | None] = mapped_column(Text)
+    customer_note: Mapped[str | None] = mapped_column(Text)
+    customer_decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now)
 
 

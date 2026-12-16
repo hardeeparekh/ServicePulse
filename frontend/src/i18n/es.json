@@ -164,6 +164,7 @@
     "overnight": "Dejarlo esta noche"
   },
   "decision": {
+    "media": "Fotos y videos del taller",
     "title": "Necesita su decisión",
     "specBadge": "Verificado con las especificaciones de fábrica",
     "reading": "Medición {{reading}} {{unit}}, límite de fábrica {{limit}} {{unit}}",
@@ -274,12 +275,28 @@
     "completed": "Completado"
   },
   "specCheck": { "pass": "Cumple", "mismatch": "No coincide", "no_spec": "Sin especificación" },
+  "gallery": {
+    "viewAll": "Ver todo ({{count}})",
+    "close": "Cerrar",
+    "open": "Ver en tamaño completo"
+  },
   "media": {
+    "cancel": "Cancelar",
+    "approve": "Aprobar",
+    "decline": "Rechazar",
+    "approved": "Usted lo aprobó",
+    "declined": "Usted lo rechazó",
+    "change": "Cambiar",
+    "waiting": "{{count}} esperando su aprobación",
+    "declineNote": "Motivo (opcional)",
     "title": "Fotos y videos del taller",
     "subtitle": "Vea las piezas que revisamos o cambiamos en su vehículo.",
     "open": "Ver en tamaño completo"
   },
   "advisor": {
+    "mediaCustomerApproved": "El cliente aprobó",
+    "mediaCustomerDeclined": "El cliente rechazó",
+    "mediaCustomerWaiting": "Esperando al cliente",
     "media": "Fotos y videos de piezas",
     "mediaHint": "Lo que capturó el taller: piezas viejas, nuevas o daños. El cliente solo ve un elemento cuando usted lo comparte (uno vinculado a una línea también espera a que se envíe esa línea).",
     "mediaShare": "Compartir con el cliente",
@@ -381,6 +398,9 @@
   },
   "sim": {
     "media": {
+      "customerApproved": "El cliente aprobó",
+      "customerDeclined": "El cliente rechazó",
+      "customerWaiting": "Esperando al cliente",
       "title": "Fotos y videos de piezas",
       "hint": "Capture la pieza vieja, la nueva o el daño encontrado. El asesor revisa cada uno y lo comparte con el cliente. Fotos hasta 10 MB, videos hasta 50 MB.",
       "file": "Foto o video",

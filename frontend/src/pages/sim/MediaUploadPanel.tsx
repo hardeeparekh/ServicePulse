@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { simApi } from '../../api/endpoints'
 import type { SimRoSummary } from '../../api/types'
 import { Button } from '../../components/Button'
-import { MediaThumb } from '../../components/MediaThumb'
+import { MediaGallery } from '../../components/MediaGallery'
 import { ErrorMessage } from '../../components/QueryState'
 import { queryKeys } from '../../lib/queryKeys'
 import { Panel } from '../customer/Timeline'
@@ -77,28 +77,37 @@ export function MediaUploadPanel({ ro }: { ro: SimRoSummary }) {
       {upload.error && <ErrorMessage error={upload.error} />}
       {remove.error && <ErrorMessage error={remove.error} />}
 
-      {items.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">{t('sim.media.empty')}</p>
-      ) : (
-        <ul className="mt-3 grid grid-cols-2 gap-3">
-          {items.map((m) => {
-            const line = m.estimate_line_id ? lineById.get(m.estimate_line_id) : undefined
-            return (
-              <li key={m.id} className="space-y-1">
-                <MediaThumb item={m} alt={m.caption ?? ''} />
-                {m.caption && <p className="text-xs font-medium text-ink">{m.caption}</p>}
-                {line && <p className="text-xs text-muted">{line.description}</p>}
-                <p className={`text-xs font-semibold ${m.shared ? 'text-ok-fg' : 'text-warn-fg'}`}>
-                  {m.shared ? t('sim.media.shared') : t('sim.media.pending')}
-                </p>
-                {!m.shared && (
-                  <Button variant="ghost" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(m.id)}>{t('sim.media.delete')}</Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      <div className="mt-3">
+        {items.length === 0 ? (
+          <p className="text-sm text-muted">{t('sim.media.empty')}</p>
+        ) : (
+          <MediaGallery
+            items={items}
+            title={t('sim.media.title')}
+            details={(m) => {
+              const line = m.estimate_line_id ? lineById.get(m.estimate_line_id) : undefined
+              return (
+                <>
+                  {m.caption && <p className="text-sm font-medium text-ink">{m.caption}</p>}
+                  {line && <p className="text-xs text-muted">{line.description}</p>}
+                  <p className={`text-xs font-semibold ${m.shared ? 'text-ok-fg' : 'text-warn-fg'}`}>
+                    {m.shared ? t('sim.media.shared') : t('sim.media.pending')}
+                  </p>
+                  {m.shared && (
+                    <p className={`text-xs font-semibold ${m.customer_decision === 'approved' ? 'text-ok-fg' : m.customer_decision === 'declined' ? 'text-danger-fg' : 'text-muted'}`}>
+                      {m.customer_decision === 'approved' ? t('sim.media.customerApproved') : m.customer_decision === 'declined' ? t('sim.media.customerDeclined') : t('sim.media.customerWaiting')}
+                      {m.customer_note ? `: ${m.customer_note}` : ''}
+                    </p>
+                  )}
+                  {!m.shared && (
+                    <Button variant="ghost" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(m.id)}>{t('sim.media.delete')}</Button>
+                  )}
+                </>
+              )
+            }}
+          />
+        )}
+      </div>
     </Panel>
   )
 }

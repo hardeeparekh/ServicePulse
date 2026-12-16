@@ -40,6 +40,11 @@ class DecisionRequest(BaseModel):
     question: str | None = Field(default=None, max_length=500)
 
 
+class MediaDecisionRequest(BaseModel):
+    decision: Literal["approved", "declined"]
+    note: str | None = Field(default=None, max_length=500)
+
+
 class QuestionRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 

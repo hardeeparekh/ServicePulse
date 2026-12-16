@@ -78,7 +78,8 @@ def _sniff(data: bytes) -> str | None:
 
 async def _sign(paths: list[str]) -> dict[str, str]:
     """Signed URLs for storage paths, cached until close to expiry. Missing ones are left out."""
-    now = time.monotonic()
+    # Wall clock: the signed URL expires on Supabase's clock, and monotonic time pauses while the machine sleeps.
+    now = time.time()
     out: dict[str, str] = {}
     for p in paths:
         hit = _signed.get(p)
@@ -115,6 +116,9 @@ async def views(rows: list[PartMedia]) -> list[v.MediaView]:
             caption=m.caption,
             estimate_line_id=m.estimate_line_id,
             shared=m.shared_at is not None,
+            customer_decision=m.customer_decision,
+            customer_note=m.customer_note,
+            customer_decided_at=m.customer_decided_at,
             created_at=m.created_at,
         )
         for m in rows
@@ -211,6 +215,25 @@ async def share(session: AsyncSession, ro: RepairOrder, media_id: uuid.UUID, adv
             action="media.shared",
             details={"media_id": str(media_id)},
         )
+    return item
+
+
+async def customer_decide(
+    session: AsyncSession, ro: RepairOrder, item: PartMedia, decision: str, note: str | None
+) -> PartMedia:
+    """The customer approves or declines a photo / video the advisor shared. They may change their mind."""
+    if item.shared_at is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown photo or video")
+    item.customer_decision = decision
+    item.customer_note = (note or "").strip()[:500] or None
+    item.customer_decided_at = datetime.now(UTC)
+    await audit.record(
+        session,
+        ro_id=ro.id,
+        actor_type="customer",
+        action=f"media.{decision}",
+        details={"media_id": str(item.id), "note": item.customer_note},
+    )
     return item
 
 
