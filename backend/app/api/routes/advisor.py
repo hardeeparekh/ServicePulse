@@ -15,7 +15,16 @@ from app.domain.stages import CustomerStep
 from app.models import Advisor, CustomerMessage, CustomerQuestion, EstimateLine, RepairOrder
 from app.schemas import requests as rq
 from app.schemas import views as v
-from app.services import audit, estimate_service, etd_service, events_service, messaging, realtime, views_service
+from app.services import (
+    audit,
+    estimate_service,
+    etd_service,
+    events_service,
+    media_service,
+    messaging,
+    realtime,
+    views_service,
+)
 from app.services.events_service import Deps
 
 router = APIRouter(prefix="/advisor", tags=["advisor"])
@@ -304,3 +313,31 @@ async def add_line(
     await realtime.ro_updated(d.http, str(ro.id), str(ro.dealership_id), "estimate")
     view = await views_service.advisor_view(session, ro)
     return next(ln for ln in view.all_lines if ln.id == lines[0].id)
+
+
+@router.post("/ros/{ro_id}/media/{media_id}/share", response_model=v.MediaView)
+async def share_media(
+    ro_id: uuid.UUID,
+    media_id: uuid.UUID,
+    advisor: Advisor = Depends(current_advisor),
+    session: AsyncSession = Depends(get_session),
+    d: Deps = Depends(deps),
+) -> v.MediaView:
+    """Release a shop-floor photo or video to the customer's tracking page."""
+    ro = await _ro_for(session, advisor, ro_id)
+    item = await media_service.share(session, ro, media_id, advisor.id)
+    await realtime.ro_updated(d.http, str(ro.id), str(ro.dealership_id), "media")
+    return (await media_service.views([item]))[0]
+
+
+@router.delete("/ros/{ro_id}/media/{media_id}", status_code=204)
+async def delete_media(
+    ro_id: uuid.UUID,
+    media_id: uuid.UUID,
+    advisor: Advisor = Depends(current_advisor),
+    session: AsyncSession = Depends(get_session),
+    d: Deps = Depends(deps),
+) -> None:
+    ro = await _ro_for(session, advisor, ro_id)
+    await media_service.delete(session, ro, media_id, actor_type="advisor", actor_id=str(advisor.id))
+    await realtime.ro_updated(d.http, str(ro.id), str(ro.dealership_id), "media")

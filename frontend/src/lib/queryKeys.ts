@@ -7,4 +7,5 @@ export const queryKeys = {
   simCatalog: ['sim', 'catalog'] as const,
   simRos: ['sim', 'ros'] as const,
   simOutbox: ['sim', 'outbox'] as const,
+  simMedia: (roId: string) => ['sim', 'media', roId] as const,
 }

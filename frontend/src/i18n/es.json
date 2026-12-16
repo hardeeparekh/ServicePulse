@@ -274,7 +274,20 @@
     "completed": "Completado"
   },
   "specCheck": { "pass": "Cumple", "mismatch": "No coincide", "no_spec": "Sin especificación" },
+  "media": {
+    "title": "Fotos y videos del taller",
+    "subtitle": "Vea las piezas que revisamos o cambiamos en su vehículo.",
+    "open": "Ver en tamaño completo"
+  },
   "advisor": {
+    "media": "Fotos y videos de piezas",
+    "mediaHint": "Lo que capturó el taller: piezas viejas, nuevas o daños. El cliente solo ve un elemento cuando usted lo comparte (uno vinculado a una línea también espera a que se envíe esa línea).",
+    "mediaShare": "Compartir con el cliente",
+    "mediaShared": "Compartido",
+    "mediaPending": "Sin compartir",
+    "mediaDelete": "Eliminar",
+    "mediaHidden": "Se muestra al enviar la línea",
+    "noMedia": "Aún no hay nada del taller.",
     "title": "Asesor",
     "devBanner": "Modo desarrollo: sin inicio de sesión, la API se llama sin token.",
     "signIn": "Inicio de sesión del asesor",
@@ -367,6 +380,21 @@
     "unpaid": "Pendiente"
   },
   "sim": {
+    "media": {
+      "title": "Fotos y videos de piezas",
+      "hint": "Capture la pieza vieja, la nueva o el daño encontrado. El asesor revisa cada uno y lo comparte con el cliente. Fotos hasta 10 MB, videos hasta 50 MB.",
+      "file": "Foto o video",
+      "caption": "Descripción (opcional)",
+      "captionPlaceholder": "p. ej. Pastillas viejas, quedan 2 mm",
+      "line": "Reparación a la que pertenece",
+      "noLine": "Ninguna",
+      "upload": "Subir",
+      "uploading": "Subiendo…",
+      "delete": "Eliminar",
+      "shared": "Compartido por el asesor",
+      "pending": "Esperando al asesor",
+      "empty": "Aún no se subió nada."
+    },
     "title": "Simulador del concesionario",
     "subtitle": "Crea órdenes y reproduce eventos del taller para ver cómo se actualizan las páginas del asesor y del cliente.",
     "floor": { "title": "Taller en vivo" },

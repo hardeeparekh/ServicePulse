@@ -43,6 +43,24 @@ async function readDetail(res: Response): Promise<string> {
   return res.statusText || `Request failed (${res.status})`
 }
 
+/** Multipart upload (FormData body): the sim key or advisor bearer token is attached like `request`. */
+export async function rawRequest(method: HttpMethod, path: string, form?: FormData): Promise<Response> {
+  const headers: Record<string, string> = {}
+  if (SIM_KEY && path.startsWith('/sim')) headers['X-Sim-Key'] = SIM_KEY
+  if (path.startsWith('/advisor')) {
+    const token = await tokenGetter()
+    if (token) headers.Authorization = `Bearer ${token}`
+  }
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method, headers, body: form })
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server')
+  }
+  if (!res.ok) throw new ApiError(res.status, await readDetail(res))
+  return res
+}
+
 export async function request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
   if (MOCK_API) return mockRequest<T>(method, withQuery(path, options.query), options.body)
 
